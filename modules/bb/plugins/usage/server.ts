@@ -18,6 +18,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 const any = z.any();
 export const rpcContract = defineRpcContract({
   overview: { input: z.object({ threadId: z.string().min(1).max(64).nullable() }), output: any },
+  heartbeats: { input: z.object({}), output: any },
 });
 
 const HOUR = 3_600_000;
@@ -209,7 +210,51 @@ export default async function plugin(bb: BbPluginApi) {
     return { tok: zero(), source: "none", calls: [] };
   }
 
+  // Claire's heartbeat sessions (read, act, feedback), found as automation-started threads on Claire's machine whose first
+  // prompt names the stage. The tick itself is a script and costs no tokens. Archived sessions are included: they archive
+  // themselves when done. Units are the same weighted tokens as everywhere here (bb's token events carry no model, so no dollars).
+  const STAGES = ["read", "act", "feedback"] as const;
+  let hbCache: { at: number; data: any } | null = null;
+  async function heartbeats(): Promise<any> {
+    if (hbCache && Date.now() - hbCache.at < 60_000) return hbCache.data;
+    const now = Date.now();
+    const horizon = now - 30 * 24 * HOUR;
+    const dayKey = (ms: number) => new Date(ms).toLocaleDateString("en-CA", { timeZone: "America/Vancouver" });
+    type Row = { id: string; at: number; stage: (typeof STAGES)[number]; tok: Tok };
+    const rows: Row[] = [];
+    for (const archived of [false, true]) {
+      for (let offset = 0; offset < 1000; offset += 100) {
+        const res: any = await sdk().threads.list({ originPluginId: "automations", archived, includeHidden: true, limit: 100, offset } as any);
+        const items: any[] = res.threads ?? res.items ?? res;
+        for (const raw of items) {
+          if (raw.createdAt < horizon) continue;
+          const t = toThread(raw);
+          if (!(await machineOf(t)).name.includes("Claire")) continue;
+          const f = await factsOf(t);
+          const stage = STAGES.find((k) => new RegExp(`heartbeat ${k}`, "i").test(f.turns[0]?.prompt ?? ""));
+          if (!stage) continue;
+          rows.push({ id: t.id, at: t.createdAt, stage, tok: (await totalsOf(t)).tok });
+        }
+        if (items.length < 100 || items.every((r) => r.createdAt < horizon)) break;
+      }
+    }
+    const days = new Map<string, { day: string; runs: number; tok: Tok; stages: Record<string, { runs: number; weighted: number }> }>();
+    for (const r of rows) {
+      const k = dayKey(r.at);
+      const d = days.get(k) ?? { day: k, runs: 0, tok: zero(), stages: Object.fromEntries(STAGES.map((x) => [x, { runs: 0, weighted: 0 }])) };
+      d.runs += 1; d.tok = add(d.tok, r.tok);
+      d.stages[r.stage].runs += 1; d.stages[r.stage].weighted += r.tok.weighted;
+      days.set(k, d);
+    }
+    const list = [...days.values()].sort((a, b) => (a.day < b.day ? 1 : -1));
+    const sum = (from: number) => rows.filter((r) => r.at >= from).reduce((a, r) => ({ runs: a.runs + 1, tok: add(a.tok, r.tok) }), { runs: 0, tok: zero() });
+    const data = { now, days: list, today: sum(Date.parse(dayKey(now) + "T00:00:00-08:00")), week: sum(now - 7 * 24 * HOUR), month: sum(horizon) };
+    hbCache = { at: now, data };
+    return data;
+  }
+
   bb.rpc.register(rpcContract, {
+    async heartbeats() { return heartbeats(); },
     async overview({ threadId }) {
       const now = Date.now();
 

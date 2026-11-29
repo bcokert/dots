@@ -192,6 +192,49 @@ function Unit() {
   return <p className="text-[11px] leading-snug text-muted-foreground">Weighted = input-token equivalents (output ×5, cache write ×1.25, cache read ×0.1). A comparison unit, not plan units.</p>;
 }
 
+type Heartbeats = { now: number; days: { day: string; runs: number; tok: Tok; stages: Record<string, { runs: number; weighted: number }> }[]; today: { runs: number; tok: Tok }; week: { runs: number; tok: Tok }; month: { runs: number; tok: Tok } };
+function useHeartbeats(): Heartbeats | null {
+  const rpc = useRpc<typeof rpcContract>();
+  const [data, setData] = useState<Heartbeats | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = () => { if (document.visibilityState !== "hidden") rpc.call("heartbeats", {}).then((d) => { if (live) setData(d as Heartbeats); }).catch(() => {}); };
+    load();
+    const t = window.setInterval(load, 60_000);
+    return () => { live = false; clearInterval(t); };
+  }, [rpc]);
+  return data;
+}
+
+// Claire's heartbeat: what the read, act and feedback sessions cost per day, with today, 7-day and 30-day totals.
+function HeartbeatSection() {
+  const hb = useHeartbeats();
+  if (!hb || hb.month.runs === 0) return null;
+  const max = Math.max(1, ...hb.days.map((d) => d.tok.weighted));
+  return (
+    <section className="flex flex-col gap-3">
+      <SectionHead title="Claire's heartbeat" value={compact(hb.today.tok.weighted)} sub={`today · ${hb.today.runs} runs`} />
+      <div className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground" style={MONO}>
+        <span>7 days {compact(hb.week.tok.weighted)} · {hb.week.runs} runs</span>
+        <span>30 days {compact(hb.month.tok.weighted)} · {hb.month.runs} runs</span>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        {hb.days.slice(0, 14).map((d) => (
+          <div key={d.day} className="flex flex-col gap-1">
+            <div className="flex items-baseline gap-2">
+              <span className="flex-1 text-xs">{d.day}</span>
+              <span className="text-[11px] text-muted-foreground" style={MONO}>{["read", "act", "feedback"].filter((k) => d.stages[k].runs).map((k) => `${k} ${d.stages[k].runs}`).join(" · ")}</span>
+              <span className="flex-none text-sm font-semibold" style={MONO}>{compact(d.tok.weighted)}</span>
+            </div>
+            <StackBar t={d.tok} scale={max} />
+          </div>
+        ))}
+      </div>
+      <p className="text-[11px] leading-snug text-muted-foreground">The tick is a script and costs nothing; these are the model sessions it and the schedule start. Weighted tokens, not dollars: bb's token data has no model, so Haiku and Sonnet aren't priced apart.</p>
+    </section>
+  );
+}
+
 function UsageTab({ threadId }: { threadId: string }) {
   const { data, error } = useOverview(threadId);
   if (error && !data) return <div className="px-3 py-3 text-sm" style={{ color: ATTENTION }}>{error}</div>;
@@ -258,6 +301,8 @@ function UsageTab({ threadId }: { threadId: string }) {
           </div>
         </section>
       ) : null}
+
+      <HeartbeatSection />
 
       {others.length ? (
         <section className="flex flex-col gap-5">
