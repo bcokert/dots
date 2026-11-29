@@ -117,11 +117,11 @@ function Gauge({ w, now }: { w: Win; now: number }) {
       </div>
       {known
         ? <div className="text-3xl font-semibold leading-none" style={{ ...MONO, color: tone(p, w.status) }}>{Math.round(p)}<span className="text-lg">%</span></div>
-        : <div className="text-xl font-semibold leading-none" style={{ color: tone(null, w.status) }} title="Used % isn't available for this machine's account; the bar shows how much of the window has passed">{status}</div>}
+        : <div className="text-xl font-semibold leading-none" style={{ color: tone(null, w.status) }}>{status}</div>}
       <div className="h-2 w-full overflow-hidden bg-background" style={SQ}>
         <div className={`h-full ${known ? "" : "bg-foreground/25"}`} style={{ ...SQ, ...(known ? { background: tone(p, w.status) } : {}), width: `${Math.max(2, Math.min(100, known ? p : elapsed))}%` }} />
       </div>
-      {w.resetsAtMs ? <span className="text-[11px] tabular-nums text-muted-foreground">resets {resetText(w.resetsAtMs, now)}{known ? "" : " · bar = time passed"}</span> : null}
+      {w.resetsAtMs ? <span className="text-[11px] tabular-nums text-muted-foreground">{resetText(w.resetsAtMs, now)}</span> : null}
     </div>
   );
 }
@@ -154,20 +154,18 @@ function MachineBlock({ m, now, compactMode = false }: { m: Machine; now: number
     <section className="flex flex-col gap-3">
       <SectionHead title={compactMode ? m.name : `Plan · ${m.name}`} sub={[m.planLabel, m.activeSessions > 0 ? `${m.activeSessions} running` : null].filter(Boolean).join(" · ") || undefined} />
       {m.windows.length ? <div className="grid grid-cols-2 gap-2">{m.windows.map((w) => <Gauge key={w.key} w={w} now={now} />)}</div>
-        : <p className="text-xs text-muted-foreground">No plan window reported yet on this machine.</p>}
+        : null}
       {m.extra ? (
         <div className="flex items-baseline gap-2 text-sm">
           <span className="text-xs uppercase tracking-wide text-muted-foreground">extra</span>
           <span className="text-lg font-semibold" style={MONO}>${(m.extra.usedUsdCents / 100).toFixed(2)}</span>
           <span className="text-xs text-muted-foreground">of ${(m.extra.limitUsdCents / 100).toFixed(0)}</span>
         </div>
-      ) : m.overage?.status ? (
-        <p className="text-xs text-muted-foreground">Extra usage: {m.overage.status}{m.overage.reason ? ` (${m.overage.reason})` : ""}. Spend isn't reported.</p>
       ) : null}
       {m.window5h ? (
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-muted-foreground">Spent on this machine, last 5h</span>
+            <span className="text-xs text-muted-foreground">5h</span>
             <span className="text-lg font-semibold" style={MONO}>{compact(m.window5h.tok.weighted)}</span>
           </div>
           <StackBar t={m.window5h.tok} scale={m.window5h.tok.weighted} h="h-2.5" />
@@ -188,9 +186,6 @@ function MachineBlock({ m, now, compactMode = false }: { m: Machine; now: number
 }
 
 // --- The thread tab ---
-function Unit() {
-  return <p className="text-[11px] leading-snug text-muted-foreground">Weighted = input-token equivalents (output ×5, cache write ×1.25, cache read ×0.1). A comparison unit, not plan units.</p>;
-}
 
 type Heartbeats = { now: number; days: { day: string; runs: number; tok: Tok; stages: Record<string, { runs: number; weighted: number }> }[]; today: { runs: number; tok: Tok }; week: { runs: number; tok: Tok }; month: { runs: number; tok: Tok } };
 function useHeartbeats(): Heartbeats | null {
@@ -213,24 +208,23 @@ function HeartbeatSection() {
   const max = Math.max(1, ...hb.days.map((d) => d.tok.weighted));
   return (
     <section className="flex flex-col gap-3">
-      <SectionHead title="Claire's heartbeat" value={compact(hb.today.tok.weighted)} sub={`today · ${hb.today.runs} runs`} />
+      <SectionHead title="Claire's heartbeat" value={compact(hb.today.tok.weighted)} sub={`today ${hb.today.runs}×`} />
       <div className="flex items-baseline justify-between gap-3 text-xs text-muted-foreground" style={MONO}>
-        <span>7 days {compact(hb.week.tok.weighted)} · {hb.week.runs} runs</span>
-        <span>30 days {compact(hb.month.tok.weighted)} · {hb.month.runs} runs</span>
+        <span>7d {compact(hb.week.tok.weighted)} · {hb.week.runs}×</span>
+        <span>30d {compact(hb.month.tok.weighted)} · {hb.month.runs}×</span>
       </div>
       <div className="flex flex-col gap-2.5">
         {hb.days.slice(0, 14).map((d) => (
           <div key={d.day} className="flex flex-col gap-1">
             <div className="flex items-baseline gap-2">
               <span className="flex-1 text-xs">{d.day}</span>
-              <span className="text-[11px] text-muted-foreground" style={MONO}>{["read", "act", "feedback"].filter((k) => d.stages[k].runs).map((k) => `${k} ${d.stages[k].runs}`).join(" · ")}</span>
+              <span className="text-[11px] text-muted-foreground" style={MONO}>{d.runs}×</span>
               <span className="flex-none text-sm font-semibold" style={MONO}>{compact(d.tok.weighted)}</span>
             </div>
             <StackBar t={d.tok} scale={max} />
           </div>
         ))}
       </div>
-      <p className="text-[11px] leading-snug text-muted-foreground">The tick is a script and costs nothing; these are the model sessions it and the schedule start. Weighted tokens, not dollars: bb's token data has no model, so Haiku and Sonnet aren't priced apart.</p>
     </section>
   );
 }
@@ -248,16 +242,15 @@ function UsageTab({ threadId }: { threadId: string }) {
   const rows = data.lead?.rows ?? [];
   const maxRow = Math.max(1, ...rows.map((r) => r.tok.weighted));
   return (
+    <div className="h-full min-h-0 touch-pan-y overflow-y-auto overscroll-contain" style={{ WebkitOverflowScrolling: "touch" }}>
     <div className="flex flex-col gap-7 px-3 py-3 pb-8">
       {mine ? <MachineBlock m={mine} now={data.now} /> : null}
 
       {th ? (
         <section className="flex flex-col gap-3">
-          <SectionHead title="This session" value={compact(th.tok.weighted)} sub={`${th.tok.calls || ""}${th.tok.calls ? " model calls" : ""}`} />
+          <SectionHead title="This session" value={compact(th.tok.weighted)} sub={th.tok.calls ? `${th.tok.calls}×` : undefined} />
           <StackBar t={th.tok} scale={th.tok.weighted} h="h-2.5" />
           <div className="flex items-center justify-between gap-2"><TokLine t={th.tok} /><Legend /></div>
-          {th.source === "events" ? <p className="text-xs text-muted-foreground">This machine's transcripts aren't readable from the server; totals come from bb's per-run summary, with no per-turn detail.</p> : null}
-          {th.source === "none" ? <p className="text-xs text-muted-foreground">No token data recorded for this session yet.</p> : null}
           <div className="flex flex-col">
             {turns.map((t) => {
               const s = share.get(t.id);
@@ -277,13 +270,12 @@ function UsageTab({ threadId }: { threadId: string }) {
               );
             })}
           </div>
-          <Unit />
         </section>
       ) : null}
 
       {data.lead && rows.length > 1 ? (
         <section className="flex flex-col gap-3">
-          <SectionHead title="Lead and team" value={compact(data.lead.tok.weighted)} sub={`${rows.length} sessions`} />
+          <SectionHead title="Lead and team" value={compact(data.lead.tok.weighted)} sub={`${rows.length}`} />
           <StackBar t={data.lead.tok} scale={data.lead.tok.weighted} h="h-2.5" />
           <TokLine t={data.lead.tok} />
           <div className="flex flex-col gap-2.5">
@@ -310,6 +302,7 @@ function UsageTab({ threadId }: { threadId: string }) {
           {others.map((m) => <MachineBlock key={m.hostId} m={m} now={data.now} compactMode />)}
         </section>
       ) : null}
+    </div>
     </div>
   );
 }
