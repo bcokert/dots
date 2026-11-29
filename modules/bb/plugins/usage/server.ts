@@ -247,8 +247,8 @@ export default async function plugin(bb: BbPluginApi) {
       days.set(k, d);
     }
     const list = [...days.values()].sort((a, b) => (a.day < b.day ? 1 : -1));
-    const sum = (from: number) => rows.filter((r) => r.at >= from).reduce((a, r) => ({ runs: a.runs + 1, tok: add(a.tok, r.tok) }), { runs: 0, tok: zero() });
-    const data = { now, days: list, today: sum(Date.parse(dayKey(now) + "T00:00:00-08:00")), week: sum(now - 7 * 24 * HOUR), month: sum(horizon) };
+    const sum = (from: number, only?: string) => rows.filter((r) => r.at >= from && (!only || dayKey(r.at) === only)).reduce((a, r) => ({ runs: a.runs + 1, tok: add(a.tok, r.tok) }), { runs: 0, tok: zero() });
+    const data = { now, days: list, today: sum(horizon, dayKey(now)), week: sum(now - 7 * 24 * HOUR), month: sum(horizon) };
     hbCache = { at: now, data };
     return data;
   }
