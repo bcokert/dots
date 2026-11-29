@@ -30,11 +30,12 @@ Walk every list you worked in (and, if no other live session in your group is le
   in the group (`bb thread tell`). Don't spawn a new session for it while others in the group are still open.
 - **Waiting on Bdon?** `owner:: bdon`, and your last message lists it with why.
 
-**Sessions you started** get the same pass. One still open: stay open, or make sure it has its own group tag (its
-project's, or yours if it's the same work: `bb session-agents tag --thread <id> --group "<group>"`) and tell it
-it's that group's lead now. Keep its `--spawned-by` as history: the list only nests a row under a spawner in the same
-group, so the tag never pulls it out of its group. Never archive over a session that's still running under you
-without a group of its own: it would end up flat in a catch-all with nobody watching it.
+**Sessions you started** get the same pass. A **child** (it works for you; bb nests it under you) holds you open
+until its work is reviewed and it's archived: archiving a parent can take its children with it. A **sibling** (the
+next phase, or a new job in its own group) never holds you open: it leads its own group, and the list links its
+group back to you, marked once you're archived. A child that turned out to be its own job: tag it into its own group
+(`bb session-agents tag --thread <id> --group "<group>"`), which makes it a sibling, tell it it leads that group now,
+and archive.
 
 Your last message lists where every open todo and every session you started went. Then the Archive button.
 
@@ -61,8 +62,13 @@ session:
 
 `bb session-agents tag --thread <new id> --group "<project>" [--priority blocking|urgent --reason "<one line>"]`
 
-- `--spawned-by` defaults to you, which nests the new row under yours (a child is nested anyway). A next-phase
-  sibling passes `--spawned-by ""`: phases are linked by their pips, not nested.
+- `--spawned-by` defaults to you. In your group the row nests under yours; in its own group it leads that group,
+  and the header links back to you (↖ your title; a check once you're archived). A next-phase sibling passes
+  `--spawned-by ""`: phases are linked by their pips, not nested.
+- **Child or sibling?** A child works for you (you use its result) and stays in your group. Its own job is a
+  sibling: no `--parent-self`, its own group. Tagging a child into another group makes it a sibling (it leaves bb's
+  nest; `spawnedBy` keeps the link). `bb session-agents tidy [--dry-run]` does that for any child already tagged so.
+- Group names match loosely (case, spaces, hyphens), and a tag takes the spelling the group already has.
 - **blocking**: you can't go on until Bdon deals with it. **urgent**: it fixes something critical. Neither for
   ordinary work. Clear it when it no longer holds: `bb session-agents tag --thread <id> --priority none`.
 - `bb session-agents show [--thread <id>]` reads the tags.
@@ -138,11 +144,17 @@ When a phase ends or your context passes about half, start a fresh session inste
 
 ## Child sessions: the exception
 
-Only when Bdon would want to open and steer that piece himself, it must outlive you, or it needs another machine:
+A child works for you: you use its result, and it stays in your group. New work of its own is a sibling instead
+(below). Only when Bdon would want to open and steer that piece himself, it must outlive you, or it needs another
+machine:
 
 `bb thread spawn --project <id> --environment <env id or path> --parent-self --lifecycle-owner-thread "$BB_THREAD_ID" --model <model> --reasoning-level <level> --title "<slice>" --prompt-file <brief>`
 
-Same brief, and tag it (above). A child on another machine than yours (a Host session spawned from a pod) can't
+Same brief, and tag it with your group (above).
+
+**A new job you start** (research Bdon asked for, a project of its own): a sibling. Spawn it without `--parent-self`,
+tag it `--group "<its project>"`; `--spawned-by` defaults to you, which is its backlink. It reports back only if you
+asked it to, with `bb thread tell`. You can archive before it finishes. A child on another machine than yours (a Host session spawned from a pod) can't
 open your thread storage, nor you its: its brief says how files come back (on the Clarity host, `clarity-handoff`,
 which hands them to its spawner). It claims its todo as a worker, the todo app's way (its README, "Who does what"). Archive it
 (`bb thread archive <id>`) once its work is reviewed and committed.

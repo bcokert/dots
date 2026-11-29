@@ -11,7 +11,9 @@ export type Ctx = {
 
 export const HEALTH = "health";
 const clean = (s: unknown) => (typeof s === "string" && s.trim() ? s.trim() : null);
-export const isHealth = (g: string | null | undefined) => !!g && g.toLowerCase() === HEALTH;
+/** A group's identity: case, spaces, hyphens and underscores don't count ("Chief of staff" = "chief-of-staff"). */
+export const groupKey = (g: string) => g.trim().toLowerCase().replace(/[\s_-]+/g, "-");
+export const isHealth = (g: string | null | undefined) => !!g && groupKey(g) === HEALTH;
 
 /** The session that spawned `id`: bb's own parent if it has one, else the tagged spawner. */
 export const spawnerOf = (id: string, ctx: Ctx): string | null => {
@@ -19,13 +21,26 @@ export const spawnerOf = (id: string, ctx: Ctx): string | null => {
   return t?.parentThreadId || clean(ctx.meta(id)?.spawnedBy) || null;
 };
 
-/** Its tagged group, else its spawner's (up the chain), else its job's (any phase with a group), else none. */
+/** bb's parent of `id`, when bb draws `id` nested under it (both known, same project). */
+const nestParent = (id: string, ctx: Ctx): string | null => {
+  const t = ctx.thread(id);
+  const p = t?.parentThreadId ? ctx.thread(t.parentThreadId) : undefined;
+  return t && p && p.projectId === t.projectId ? p.id : null;
+};
+
+/**
+ * A bb child (nested under its parent in bb's list) is always in its parent's group: it's a child, so it belongs to the
+ * parent's job. Anything else: its tagged group, else its tagged spawner's (up the chain), else its job's, else none.
+ */
 export const groupOf = (id: string, ctx: Ctx): string | null => {
   const seen = new Set<string>();
-  for (let cur: string | null = id; cur && !seen.has(cur); cur = spawnerOf(cur, ctx)) {
+  for (let cur: string | null = id; cur && !seen.has(cur);) {
     seen.add(cur);
+    const up = nestParent(cur, ctx);
+    if (up) { cur = up; continue; }
     const g = clean(ctx.meta(cur)?.group);
     if (g) return g;
+    cur = spawnerOf(cur, ctx);
   }
   for (const m of ctx.jobMates(id)) {
     const g = clean(ctx.meta(m)?.group);
@@ -34,119 +49,80 @@ export const groupOf = (id: string, ctx: Ctx): string | null => {
   return null;
 };
 
+/**
+ * Should `id` leave bb's nest? Yes when it is a bb child (same project) tagged with a group other than its parent's:
+ * a different group is a new job, so it's a sibling of its spawner, not a child.
+ */
+export const leavesNest = (id: string, ctx: Ctx): boolean => {
+  const p = nestParent(id, ctx);
+  const own = clean(ctx.meta(id)?.group);
+  if (!p || !own) return false;
+  const pg = groupOf(p, ctx);
+  return !pg || groupKey(pg) !== groupKey(own);
+};
+
 export type Placed = {
   order: number; depth: number; group: string | null; header: string | null; spawner: string | null;
-  /** Header rows only: the family's root group (colours the label) and the dash count (0 for a root, else 1-based spawn position). */
-  family: string | null; dashes: number;
-};
-
-export type Family = { root: string; dashes: number; start: number };
-/**
- * Group families. A group's parent is the group of the spawner of its earliest session, when that is a different, shown
- * group; otherwise it is a root. Health is always a root with no family. A family is the root plus every group below it,
- * flattened: descendants are numbered 1.. by first-session start time. `start` is the group's own first-session time.
- * Keys are lower-cased group names; `names` maps them back.
- */
-export const families = (ids: readonly string[], group: ReadonlyMap<string, string | null>, ctx: Ctx): Map<string, Family> => {
-  const key = (g: string) => g.toLowerCase();
-  const first = new Map<string, { id: string; t: number; i: number }>(); // earliest session per group
-  ids.forEach((id, i) => {
-    const g = group.get(id); if (!g) return;
-    const t = ctx.thread(id)?.createdAt ?? Infinity;
-    const cur = first.get(key(g));
-    if (!cur || t < cur.t) first.set(key(g), { id, t, i });
-  });
-  const parent = new Map<string, string | null>();
-  for (const [k, f] of first) {
-    const sp = spawnerOf(f.id, ctx);
-    const sg = sp ? (ids.includes(sp) ? group.get(sp) : groupOf(sp, ctx)) : null;
-    const pk = sg ? key(sg) : null;
-    parent.set(k, !pk || pk === k || !first.has(pk) || isHealth(k) || isHealth(pk) ? null : pk);
-  }
-  const rootOf = (k: string): string => {
-    const seen = new Set<string>();
-    let cur = k;
-    for (let p = parent.get(cur); p && !seen.has(cur); p = parent.get(cur)) { seen.add(cur); cur = p; }
-    return cur;
-  };
-  // break cycles: members of a cycle all become descendants of the member that started first
-  for (const k of first.keys()) {
-    const seen: string[] = [];
-    for (let c: string | null | undefined = k; c && !seen.includes(c); c = parent.get(c)) seen.push(c);
-    const c = parent.get(seen[seen.length - 1]);
-    if (c && seen.includes(c)) {
-      const loop = seen.slice(seen.indexOf(c));
-      const head = loop.reduce((a, b) => (first.get(b)!.t < first.get(a)!.t || (first.get(b)!.t === first.get(a)!.t && first.get(b)!.i < first.get(a)!.i) ? b : a));
-      parent.set(head, null);
-    }
-  }
-  const members = new Map<string, string[]>();
-  for (const k of first.keys()) { const r = rootOf(k); members.set(r, [...(members.get(r) ?? []), k]); }
-  const out = new Map<string, Family>();
-  for (const [r, ks] of members) {
-    const kids = ks.filter((k) => k !== r).sort((a, b) => first.get(a)!.t - first.get(b)!.t || first.get(a)!.i - first.get(b)!.i);
-    out.set(r, { root: r, dashes: 0, start: first.get(r)!.t });
-    kids.forEach((k, n) => out.set(k, { root: r, dashes: n + 1, start: first.get(k)!.t }));
-  }
-  return out;
+  /** Header rows only: the session that spawned the group's first session, when it isn't in the group itself. */
+  from: string | null;
 };
 
 /**
- * Where each visible row of one project's list goes. `ids` are the rows in bb's own order. Health first, then other
- * groups in order of first appearance, then everything else. Every group gets a header, even with one row. A spawned
- * row sits right under its spawner, one step deeper.
+ * Where each visible row of one project's list goes. `ids` are the rows in bb's own order. Each group is one block with
+ * one header: Health first, then the others by their first session's start (oldest first), then everything ungrouped.
+ * A row spawned by another row of the same group sits right under it, one step deeper.
  */
 export const layout = (ids: readonly string[], ctx: Ctx): Map<string, Placed> => {
   const visible = new Set(ids);
-  const raw = new Map(ids.map((id) => [id, groupOf(id, ctx)]));
-  const group = new Map(ids.map((id) => [id, raw.get(id) ?? null]));
-  const rank = new Map<string, number>(); // lower-cased group -> position
-  const names = new Map<string, string>();
-  const first = new Map<string, number>();
-  ids.forEach((id, i) => { const g = group.get(id); if (g && !names.has(g.toLowerCase())) { names.set(g.toLowerCase(), g); first.set(g.toLowerCase(), i); } });
-  const fam = families(ids, group, ctx);
-  // Health first; then families by their root's start (oldest first), each root followed by its descendants in spawn order.
-  const keys = [...names.keys()].filter((k) => !isHealth(k)).sort((a, b) => {
-    const fa = fam.get(a)!, fb = fam.get(b)!;
-    return fam.get(fa.root)!.start - fam.get(fb.root)!.start || (first.get(fa.root)! - first.get(fb.root)!) || (fa.dashes - fb.dashes);
+  const group = new Map(ids.map((id) => [id, groupOf(id, ctx)]));
+  const keyOf = (id: string) => { const g = group.get(id); return g ? groupKey(g) : ""; };
+  // the earliest session of each group: its start orders the blocks, its spelling names the group, its spawner is the backlink
+  const first = new Map<string, { id: string; t: number; i: number }>();
+  ids.forEach((id, i) => {
+    const k = keyOf(id); if (!k) return;
+    const t = ctx.thread(id)?.createdAt ?? Infinity;
+    const cur = first.get(k);
+    if (!cur || t < cur.t || (t === cur.t && i < cur.i)) first.set(k, { id, t, i });
   });
-  for (const k of names.keys()) if (isHealth(k)) rank.set(k, -1);
-  keys.forEach((k, i) => rank.set(k, i));
+  const keys = [...first.keys()].sort((a, b) => {
+    if (isHealth(a) !== isHealth(b)) return isHealth(a) ? -1 : 1;
+    const fa = first.get(a)!, fb = first.get(b)!;
+    return fa.t - fb.t || fa.i - fb.i;
+  });
+  const rank = new Map(keys.map((k, i) => [k, i]));
   const parent = (id: string) => {
     const s = spawnerOf(id, ctx);
-    return s && s !== id && visible.has(s) && (group.get(s)?.toLowerCase() ?? "") === (group.get(id)?.toLowerCase() ?? "") ? s : null;
+    return s && s !== id && visible.has(s) && keyOf(s) === keyOf(id) ? s : null;
   };
   const out = new Map<string, Placed>();
   const kids = new Map<string, string[]>();
   for (const id of ids) { const p = parent(id); if (p) kids.set(p, [...(kids.get(p) ?? []), id]); }
-  const lastRank = rank.size;
+  const lastRank = keys.length;
   const walk = (id: string, depth: number, base: number, state: { n: number }, trail: Set<string>) => {
     if (out.has(id) || trail.has(id)) return;
     trail.add(id);
-    const g = group.get(id) ?? null;
-    out.set(id, { order: base + state.n++, depth, group: g, header: null, spawner: spawnerOf(id, ctx), family: null, dashes: 0 });
+    out.set(id, { order: base + state.n++, depth, group: group.get(id) ?? null, header: null, spawner: spawnerOf(id, ctx), from: null });
     for (const k of kids.get(id) ?? []) walk(k, Math.min(depth + 1, 4), base, state, trail);
   };
   const cursor = new Map<string, { n: number }>();
   for (const id of ids) {
     if (parent(id)) continue;
-    const g = group.get(id);
-    const r = g ? rank.get(g.toLowerCase())! : lastRank;
-    const key = g ? g.toLowerCase() : "";
-    const state = cursor.get(key) ?? { n: 0 };
-    cursor.set(key, state);
+    const k = keyOf(id);
+    const state = cursor.get(k) ?? { n: 0 };
+    cursor.set(k, state);
     // each group owns a block of 10000 order slots; the ungrouped block is last
-    walk(id, 0, (r + 2) * 10000 + (state.n > 0 ? 0 : 0), state, new Set());
+    walk(id, 0, ((k ? rank.get(k)! : lastRank) + 2) * 10000, state, new Set());
   }
-  for (const id of ids) if (!out.has(id)) out.set(id, { order: (lastRank + 2) * 10000 + ids.indexOf(id), depth: 0, group: group.get(id) ?? null, header: null, spawner: spawnerOf(id, ctx), family: null, dashes: 0 });
-  // header on the first row of each shown group
+  for (const id of ids) if (!out.has(id)) out.set(id, { order: (lastRank + 2) * 10000 + ids.indexOf(id), depth: 0, group: group.get(id) ?? null, header: null, spawner: spawnerOf(id, ctx), from: null });
+  // header on the first row of each group, named after its earliest session's spelling
   const firstRow = new Map<string, string>();
-  for (const [id, p] of [...out].sort((a, b) => a[1].order - b[1].order)) if (p.group && !firstRow.has(p.group.toLowerCase())) firstRow.set(p.group.toLowerCase(), id);
+  for (const [id, p] of [...out].sort((a, b) => a[1].order - b[1].order)) { const k = keyOf(id); if (k && !firstRow.has(k)) firstRow.set(k, id); }
   for (const [k, id] of firstRow) {
-    const p = out.get(id)!, f = fam.get(k);
-    p.header = names.get(k) ?? k;
-    p.family = f ? (names.get(f.root) ?? f.root) : p.header;
-    p.dashes = f?.dashes ?? 0;
+    const p = out.get(id)!, f = first.get(k)!;
+    p.header = group.get(f.id) ?? p.group;
+    const sp = spawnerOf(f.id, ctx);
+    const spIn = sp && visible.has(sp) ? keyOf(sp) : sp ? (() => { const g = groupOf(sp, ctx); return g ? groupKey(g) : ""; })() : "";
+    p.from = sp && spIn !== k ? sp : null;
   }
   return out;
 };

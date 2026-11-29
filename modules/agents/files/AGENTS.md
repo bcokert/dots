@@ -73,15 +73,17 @@ proposal card, the brief template, models, budgets and handoffs.
    boundaries, model and effort. Parallel only when I opt in: say what it saves in time and costs in tokens.
 4. **The next phase is a sibling, not a child.** When a phase ends or the lead's context passes about half, hand off
    to a fresh session (bb's Handoff) with a summary, instead of running one session forever.
-5. **Child sessions are the exception**: I'd want to open and steer that piece myself, it must outlive the lead, or
-   it needs another machine. Spawn it with `--parent-self` and `--lifecycle-owner-thread` set to the lead, brief it
-   the same way, and archive it once its work is reviewed. It claims its todo the todo app's way (its README, "Who
-   does what").
+5. **A session another starts is a child or a sibling.** A **child** works for its spawner, which uses its result:
+   it stays in the spawner's group, nested under it, and the spawner archives it once its work is reviewed. Child
+   sessions are the exception: I'd want to open and steer that piece myself, it must outlive the lead, or it needs
+   another machine. Spawn it with `--parent-self` and `--lifecycle-owner-thread` set to the lead. A **sibling** is
+   its own job: the next phase (same group) or new work (its own group). No `--parent-self`; it reports back only
+   if asked, with `bb thread tell`. Tagging a child into another group than its spawner's makes it a sibling. Either
+   way: brief it the same way, and it claims its todo the todo app's way (its README, "Who does what").
 6. **The session list shows how sessions relate**, from tags, not titles: a lead tags its own session with its group
-   (the todo project it works in), and every session it starts for someone else (child, sibling, one on another
-   machine) with the same group, plus a priority when I should look there first: **blocking** (the spawner can't go
-   on without it) or **urgent** (it fixes something critical), with a one-line reason. `bb session-agents tag`;
-   the lead skill has the commands.
+   (the todo project it works in), a child with the lead's group, and a sibling with its job's group, plus a priority
+   when I should look there first: **blocking** (the spawner can't go on without it) or **urgent** (it fixes
+   something critical), with a one-line reason. `bb session-agents tag`; the lead skill has the commands.
 7. Check work in proportion: a quick look for simple, confident work; real involvement for decisions, consistency
    and anything critical. Stop and ask when a slice runs past its budget.
 8. **No orphaned todos.** Every open todo has a home: a live session that claims it, or the project's lead. A todo
@@ -89,9 +91,10 @@ proposal card, the brief template, models, budgets and handoffs.
    lead, who hands it out once the current phase is done: open sessions finish before new ones start. Before a lead
    archives, it passes over its lists; the last lead in a project group passes over the whole project. Each open
    todo ends claimed, handed to a named session, or handed back to me with a reason in its last message.
-   A spawner never archives while a session it started is open: it stays, or first makes sure that session has its
-   own group (its project's, or the spawner's own), keeping who spawned it as history. Groups are the main grouper,
-   never a catch-all; inside a group, children and siblings nest under their spawner.
+   A spawner archives as soon as its own todos are handled and its children are done: siblings it started never
+   hold it open. Each leads its own group, and the list keeps the link back to its spawner (marked once the spawner
+   is archived). Groups are the main grouper, never a catch-all; each shows once, and a session nests only under a
+   spawner in its own group.
 9. Don't overdo it: the todos are the record.
 
 ## Writing as me

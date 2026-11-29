@@ -31,7 +31,7 @@ import {
   useSettings,
 } from "@get-bb/plugin-sdk/app";
 import { colorFor, jobsOf, phasedTitle, type Job } from "./jobs";
-import { groupOf, isHealth, layout, pipsFor, waitingOn, waitingTip, type Ctx, type Meta } from "./derive";
+import { groupKey, groupOf, isHealth, layout, pipsFor, waitingOn, waitingTip, type Ctx, type Meta } from "./derive";
 import type { rpcContract } from "./server";
 
 const svg = (body: string) =>
@@ -118,9 +118,23 @@ li.sa-subs { margin: -6px 0 6px 25px; list-style: none; }
 /* Structure: rows are reordered with CSS order (never moved in the DOM), nested by padding, and a group's first row
    carries its header as ::before. */
 [data-sa-section] { display: flex !important; flex-direction: column; }
-[data-sa-gh]::before { content: attr(data-sa-gh); display: block; margin: 8px 8px 2px; padding-left: 6px; padding-top: calc(min(var(--sa-n, 0), 1) * 4px); border-left: 2px solid var(--sa-g, gray);
-  background: repeating-linear-gradient(90deg, var(--sa-g, gray) 0 4px, transparent 4px 6px) 3px 0 / calc(var(--sa-n, 0) * 6px - 2px) 2px no-repeat;
+[data-sa-gh] { position: relative; }
+[data-sa-gh]::before { content: attr(data-sa-gh); display: block; margin: 8px 8px 2px; padding-left: 6px; padding-right: var(--sa-from-w, 0px); border-left: 2px solid var(--sa-g, gray);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: var(--cl-font-display, inherit); font-size: var(--cl-text-11, 11px); line-height: 12px; font-weight: 600; letter-spacing: var(--cl-track-label, .1em); text-transform: uppercase; color: var(--cl-text-subtle, var(--muted-foreground, gray)); }
+/* bb pins a parent row at offsets worked out from its own row heights and order; headers, needs-you rows and CSS order
+   change both, so pinned rows land on top of other rows. Inside a laid-out list nothing is pinned. */
+[data-sa-section] [data-sidebar-rename-row] { position: relative !important; top: auto !important; }
+/* A group's backlink: where its first session came from, on the header's right. Live spawner: an arrow in info cyan,
+   tap to open it. Archived (its work is done): a check, muted. */
+.sa-from { position: absolute; top: 8px; right: 8px; height: 12px; display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--cl-font-mono, ui-monospace, monospace); font-size: var(--cl-text-11, 11px); line-height: 12px; font-weight: 500; letter-spacing: 0; color: var(--cl-info, var(--primary, dodgerblue)); }
+.sa-from::before { content: "\\2196"; flex: none; }
+.sa-from[data-done] { color: var(--cl-text-muted, var(--muted-foreground, gray)); }
+.sa-from[data-done]::before { content: "\\2713"; }
+.sa-from:hover span { text-decoration: underline; }
+.sa-from:focus-visible { outline: 2px solid var(--cl-focus, currentColor); outline-offset: 2px; }
+.sa-from span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 [data-sa-depth] [data-sidebar-rename-row] { padding-left: calc(8px + var(--sa-depth) * 14px) !important; }
 .sa-spawn { flex: none; margin-right: 4px; font-size: 11px; line-height: 1; color: var(--muted-foreground, gray); opacity: .8; cursor: default; pointer-events: auto; }
 /* Health: a red pulse in place of the agent icon. */
@@ -523,12 +537,61 @@ function SessionAgents() {
       jobMates: (id) => jobs.current.get(id)?.phases.map((p) => p.id) ?? [],
     };
     const groupFor = (id: string) => groupOf(id, ctx);
+    // A group's backlink names its spawner and says whether it's archived. Live ones come from the list; others (archived,
+    // or in another project) are looked up once a minute.
+    const spInfo = new Map<string, { title: string; done: boolean; at: number }>();
+    const spawnerInfo = (id: string): { title: string; done: boolean } | null => {
+      const live = roles.current.get(id);
+      if (live && !live.isArchived) return { title: live.displayTitle, done: false };
+      const hit = spInfo.get(id);
+      if (!hit || Date.now() - hit.at > 60_000) {
+        spInfo.set(id, { title: hit?.title ?? "", done: hit?.done ?? false, at: Date.now() });
+        sdk.threads.get({ threadId: id }).then((t) => {
+          const r = t as { title?: string | null; titleFallback?: string | null; archivedAt?: unknown };
+          spInfo.set(id, { title: String(r.title || r.titleFallback || "a session").trim(), done: r.archivedAt != null, at: Date.now() });
+          schedule();
+        }, () => undefined);
+      }
+      return hit?.title ? hit : null;
+    };
+    const measure = document.createElement("canvas").getContext("2d")!;
+    const openThread = (id: string) => {
+      const a = document.querySelector<HTMLElement>(`a[data-sidebar-thread-id="${id}"]`);
+      if (a) { a.click(); return; }
+      const any = document.querySelector<HTMLAnchorElement>("a[data-sidebar-thread-id]");
+      const href = any?.getAttribute("href");
+      location.assign(href && any!.dataset.sidebarThreadId ? href.replace(any!.dataset.sidebarThreadId, id) : `/threads/${id}`);
+    };
+    const backlink = (item: HTMLElement, from: string | null) => {
+      const info = from ? spawnerInfo(from) : null;
+      let el = item.querySelector<HTMLButtonElement>(":scope > .sa-from");
+      if (!from || !info) { el?.remove(); item.style.removeProperty("--sa-from-w"); return; }
+      const tip = `Spawned by ${info.title}${info.done ? " (archived)" : ""}`;
+      if (!el) {
+        el = Object.assign(document.createElement("button"), { type: "button", className: "sa-from" });
+        el.append(document.createElement("span"));
+        el.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); const id = el!.dataset.saFor; if (id) openThread(id); });
+        item.prepend(el);
+      }
+      el.dataset.saFor = from;
+      if (info.done) el.dataset.done = ""; else delete el.dataset.done;
+      if (el.title !== tip) { el.title = tip; el.setAttribute("aria-label", tip); el.firstElementChild!.textContent = info.title; }
+      // The group's name comes first: the backlink gets what's left of the header line (at least 48px), then ellipsis.
+      const head = getComputedStyle(item, "::before");
+      measure.font = `${head.fontWeight} ${head.fontSize} ${head.fontFamily}`;
+      const spacing = parseFloat(head.letterSpacing) || 0;
+      const name = item.dataset.saGh ?? "";
+      const nameW = measure.measureText(name.toUpperCase()).width + spacing * name.length;
+      const room = Math.max(48, item.clientWidth - 16 - 8 - nameW - 16);
+      el.style.maxWidth = `${Math.round(room)}px`;
+      item.style.setProperty("--sa-from-w", `${Math.min(el.offsetWidth, room) + 12}px`);
+    };
     const hue = (s: string) => { let h = 0; for (const c of s.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
     const PRIO_TIP = { blocking: "Blocking: the session that spawned this can't proceed without it", urgent: "Urgent: focus here first" };
     const idOfLi = (li: HTMLElement) => li.querySelector("a[href*='/threads/']")?.getAttribute("href")?.match(/\/threads\/([^/?#]+)/)?.[1];
     const paintStructure = () => {
       // Priority tint + icon, spawner glyph: on sidebar rows and the phone's recent list.
-      const decorate = (id: string, row: HTMLElement, titleEl: HTMLElement | null, placed: { spawner: string | null } | undefined) => {
+      const decorate = (id: string, row: HTMLElement, titleEl: HTMLElement | null, placed: { spawner: string | null; depth: number } | undefined) => {
         const m = metas.current.get(id);
         const prio = m?.priority === "blocking" || m?.priority === "urgent" ? m.priority : null;
         if (prio) row.dataset.saPrio = prio; else delete row.dataset.saPrio;
@@ -568,7 +631,8 @@ function SessionAgents() {
           el.setAttribute("aria-label", tip);
           (titleEl.parentElement!.querySelector(":scope > .sa-prio") ?? titleEl.parentElement!.querySelector(":scope > .sa-phase") ?? titleEl).after(el);
         }
-        const sp = placed?.spawner ?? null;
+        // The arrow only on rows drawn under their spawner (nested by us, or a bb child); a sibling's link is its group's backlink.
+        const sp = placed && (placed.depth > 0 || roles.current.get(id)?.parentThreadId) ? placed.spawner : null;
         const parentEl = titleEl?.parentElement;
         const glyph = parentEl?.querySelector<HTMLElement>(":scope > .sa-spawn");
         const spTitle = sp ? roles.current.get(sp)?.displayTitle : undefined;
@@ -596,7 +660,8 @@ function SessionAgents() {
       const repeats = (id: string, sec: HTMLElement, g: string | null) => {
         const par = roles.current.get(id)?.parentThreadId;
         const ps = par ? secOf.get(par) : undefined;
-        return !!g && !!par && !!ps && ps !== sec && groupFor(par)?.toLowerCase() === g.toLowerCase();
+        const pg = par ? groupFor(par) : null;
+        return !!g && !!par && !!ps && ps !== sec && !!pg && groupKey(pg) === groupKey(g);
       };
       for (const [sec, list] of sections) {
         const oneProject = new Set(list.map((r) => roles.current.get(r.id)?.projectId)).size === 1;
@@ -618,10 +683,10 @@ function SessionAgents() {
             item.style.order = String(p.order); item.dataset.saOrder = "";
             if (p.depth) { item.dataset.saDepth = ""; item.style.setProperty("--sa-depth", String(p.depth)); } else { delete item.dataset.saDepth; item.style.removeProperty("--sa-depth"); }
             if (p.header && !repeats(id, sec, p.group)) {
-              item.dataset.saGh = p.header;
-              item.style.setProperty("--sa-g", isHealth(p.header) ? "var(--cl-attention, #ff2e55)" : `var(--cl-accent-${ACCENTS[hue(p.family ?? p.header) % ACCENTS.length]}, gray)`);
-              item.style.setProperty("--sa-n", String(p.dashes));
-            } else { delete item.dataset.saGh; item.style.removeProperty("--sa-g"); item.style.removeProperty("--sa-n"); }
+              item.dataset.saGh = p.header.replace(/[-_]+/g, " ");
+              item.style.setProperty("--sa-g", isHealth(p.header) ? "var(--cl-attention, #ff2e55)" : `var(--cl-accent-${ACCENTS[hue(groupKey(p.header)) % ACCENTS.length]}, gray)`);
+              backlink(item, p.from);
+            } else { delete item.dataset.saGh; item.style.removeProperty("--sa-g"); backlink(item, null); }
           } else clearItem(item);
           decorate(id, row, row.querySelector<HTMLElement>(".bb-thread-title"), p);
         }
@@ -634,7 +699,7 @@ function SessionAgents() {
       }
     };
     const clearItem = (el: HTMLElement) => {
-      el.style.removeProperty("order"); el.style.removeProperty("--sa-depth"); el.style.removeProperty("--sa-g"); el.style.removeProperty("--sa-n");
+      el.style.removeProperty("order"); el.style.removeProperty("--sa-depth"); el.style.removeProperty("--sa-g"); el.style.removeProperty("--sa-from-w"); el.querySelector(":scope > .sa-from")?.remove();
       delete el.dataset.saOrder; delete el.dataset.saGh; delete el.dataset.saDepth;
     };
     const paint = () => {
@@ -745,7 +810,7 @@ function SessionAgents() {
       clearInterval(subTimer);
       document.removeEventListener("pointerover", hover);
       document.removeEventListener("pointerleave", hover, true);
-      for (const el of document.querySelectorAll(".sa-pips, [data-sa-block], .sa-phase, .sa-prio, .sa-wait, .sa-spawn, .sa-me, .sa-bar, .sa-ask")) el.remove();
+      for (const el of document.querySelectorAll(".sa-pips, [data-sa-block], .sa-phase, .sa-prio, .sa-wait, .sa-spawn, .sa-me, .sa-bar, .sa-ask, .sa-from")) el.remove();
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-you]")) delete el.dataset.saYou;
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-order], [data-sa-gh], [data-sa-depth]")) clearItem(el);
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-section]")) delete el.dataset.saSection;

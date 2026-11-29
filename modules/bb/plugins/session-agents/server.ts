@@ -3,7 +3,7 @@
 import { PluginCliError, cliCommand, defineCli, defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import { execFile } from "node:child_process";
-import { answeredSince, tierPlan, type Meta, type TurnEvent } from "./derive";
+import { answeredSince, groupKey, leavesNest, tierPlan, type Ctx, type Meta, type Thr, type TurnEvent } from "./derive";
 
 export const rpcContract = defineRpcContract({
   // Open todo claims ({ path, list, id, text, doing, thread, claimed }[]) from the todo app's API; [] without a token.
@@ -93,6 +93,34 @@ export default async function plugin(bb: BbPluginApi) {
     }));
   };
 
+  // Every live session and its tags, as derive.ts's context: for snapping group spellings and for child vs sibling.
+  const snapshot = async () => {
+    const all = await bb.sdk.threads.list({ archived: false });
+    const metas = new Map<string, Meta>();
+    for (let i = 0; i < all.length; i += 200) {
+      const res = await bb.sdk.threads.experimental_listPluginMetadata({ threadIds: all.slice(i, i + 200).map((t) => t.id) });
+      for (const t of res.threads) if (t.metadata) metas.set(t.threadId, t.metadata as Meta);
+    }
+    const threads = new Map<string, Thr & { title: string }>(all.map((t) => [t.id, {
+      id: t.id, projectId: t.projectId, parentThreadId: t.parentThreadId ?? null, createdAt: Number(t.createdAt) || undefined,
+      title: String(t.title ?? t.titleFallback ?? t.id),
+    }]));
+    const ctx: Ctx = { thread: (id) => threads.get(id), meta: (id) => metas.get(id), jobMates: () => [] };
+    return { threads, metas, ctx };
+  };
+  /** The spelling a group already has (the most used one), so "Chief of staff" joins "chief-of-staff". */
+  const spelling = (g: string, metas: Map<string, Meta>) => {
+    const n = new Map<string, number>();
+    for (const m of metas.values()) if (typeof m.group === "string" && m.group.trim() && groupKey(m.group) === groupKey(g)) n.set(m.group.trim(), (n.get(m.group.trim()) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? g.trim();
+  };
+  // A child tagged into another group is a new job: a sibling of its spawner. It leaves bb's nest (bb's parent cleared)
+  // and keeps the spawner as spawnedBy, the group header's backlink. Its spawner can then archive without taking it along.
+  const leaveNest = async (threadId: string, parent: string) => {
+    await bb.sdk.threads.updatePluginMetadata({ threadId, set: { spawnedBy: parent } });
+    await bb.sdk.threads.update({ threadId, parentThreadId: null });
+  };
+
   bb.cli.register(
     defineCli({
       name: "session-agents",
@@ -116,9 +144,18 @@ export default async function plugin(bb: BbPluginApi) {
               if (v === undefined) return;
               if (v.trim()) set[key] = v.trim(); else remove.push(key);
             };
-            put("group", options.group);
+            const snap = options.group?.trim() ? await snapshot() : null;
+            put("group", snap ? spelling(options.group!, snap.metas) : options.group);
             const other = threadId !== ctx.threadId && ctx.threadId;
             put("spawnedBy", options["spawned-by"] ?? (other ? ctx.threadId : undefined));
+            // Into another group than its bb parent's: it becomes a sibling (below, once the tags are written).
+            let leaving: string | null = null;
+            if (snap && set.group) {
+              const was = snap.metas.get(threadId) ?? {};
+              snap.metas.set(threadId, { ...was, group: set.group });
+              const parent = snap.threads.get(threadId)?.parentThreadId ?? null;
+              if (parent && leavesNest(threadId, snap.ctx)) { leaving = parent; if (options["spawned-by"] === undefined) set.spawnedBy = parent; }
+            }
             const before = (await bb.sdk.threads.getPluginMetadata({ threadId })) as unknown as Meta | null;
             let notify = false;
             const tier = options.tier === undefined ? undefined : options.tier.trim();
@@ -142,11 +179,26 @@ export default async function plugin(bb: BbPluginApi) {
             }
             if (options.reason !== undefined && !remove.includes("reason")) put("reason", options.reason);
             if (!Object.keys(set).length && !remove.length) throw new PluginCliError("nothing to tag", { code: "no_options", hint: "Pass --group, --spawned-by, --priority or --reason." });
-            await bb.sdk.threads.updatePluginMetadata({ threadId, ...(Object.keys(set).length ? { set } : {}), ...(remove.length ? { remove } : {}) });
+            // bb refuses duplicate keys (e.g. "tier" from --priority none and from the tier rule): dedupe, and never set and remove one key.
+            const drop = [...new Set(remove)].filter((k) => !(k in set));
+            await bb.sdk.threads.updatePluginMetadata({ threadId, ...(Object.keys(set).length ? { set } : {}), ...(drop.length ? { remove: drop } : {}) });
+            if (leaving) await bb.sdk.threads.update({ threadId, parentThreadId: null });
             const after = (await bb.sdk.threads.getPluginMetadata({ threadId })) as unknown as Meta | null;
             if (after?.priority === "needs-bdon") marked.add(threadId); else marked.delete(threadId);
             if (notify) await push(threadId, after?.reason);
-            return { exitCode: 0, stdout: show(threadId, after) };
+            const note = leaving ? `left ${leaving}'s nest: a sibling in its own group, linked back by spawnedBy\n` : "";
+            return { exitCode: 0, stdout: show(threadId, after) + note };
+          },
+        }),
+        tidy: cliCommand({
+          summary: "Move every child session tagged into another group than its parent's out of the nest (it becomes a sibling)",
+          options: { "dry-run": { type: "boolean", description: "Only list what would move" } },
+          async run({ options }) {
+            const { threads, ctx: c } = await snapshot();
+            const moves = [...threads.values()].filter((t) => t.parentThreadId && leavesNest(t.id, c));
+            const lines = moves.map((t) => `${t.id} ${JSON.stringify(t.title)}: leaves ${t.parentThreadId} (${JSON.stringify(threads.get(t.parentThreadId!)?.title ?? "")})`);
+            if (!options["dry-run"]) for (const t of moves) await leaveNest(t.id, t.parentThreadId!);
+            return { exitCode: 0, stdout: moves.length ? `${options["dry-run"] ? "would move" : "moved"}:\n${lines.join("\n")}\n` : "nothing to move\n" };
           },
         }),
         show: cliCommand({

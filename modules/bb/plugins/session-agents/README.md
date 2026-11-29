@@ -7,15 +7,25 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
 
 - **Agent icon:** house = a machine with your own login, briefcase = a work machine, solid terminal = a Host agent, HUD ring = Claire (a machine matching `claireMachines`)
   (runs directly on a computer). A crown or branch arrow on it marks a lead running a team, or a worker.
-- **Groups:** inside a project, sessions sit under a small label with a coloured bar. Health first, then the other
-  groups, then everything else. Every group gets its label, even with one session.
-- **Group families:** a group started by Bdon is a root and gets its own colour. A group spawned from a session in
-  another group (directly or deeper) belongs to that root's family and takes its colour; the family is one flat list.
-  Dashes along the top of the label show the position: none for the root, one for the first spawned group, two for
-  the second (by first session's start), and so on. Order: families by their root's start, oldest first, each root
-  followed by its descendants. A spawner whose group isn't in the list makes its group a root. Health stays first and red.
-- **Spawned by:** a session spawned by another sits right under it, indented one step per level, with a ↳. Hover
-  for who spawned it.
+- **Groups:** inside a project, sessions sit under a small label with a coloured bar. Each group shows once, as one
+  block: Health first, then the others by their first session's start (oldest first), then everything ungrouped.
+  Inside a block rows keep bb's order. Every group gets its label, even with one session. Names match loosely (case,
+  spaces, hyphens, underscores: "Chief of staff" = "chief-of-staff"); the label uses the earliest session's spelling,
+  hyphens shown as spaces. The colour comes from the name.
+- **Child or sibling:** a child works for its spawner (bb's own parent, `--parent-self`) and is always in its
+  spawner's group: bb draws it nested under the spawner, and the plugin can only reorder rows within one of bb's
+  lists, so a child can't join another block. A sibling is its own job: the next phase, or new work in its own group.
+  Tagging a child into another group than its parent's makes it a sibling: `tag` clears bb's parent and keeps it as
+  `spawnedBy` (`tidy` does the same for every child already tagged so). Archiving a parent archives its children; a
+  sibling doesn't go with it.
+- **Backlink:** a group whose first session was spawned from outside it shows its spawner on the right of its label:
+  ↖ and the title in info cyan while the spawner is live, a muted ✓ once it's archived. Tap to open the spawner. The
+  label's name comes first; the backlink takes what's left, with an ellipsis.
+- **Spawned by:** a session spawned by another in the same group sits right under it, indented one step per level,
+  with a ↳ (only nested rows get it). Hover for who spawned it.
+- **No pinned rows:** bb pins a parent row while you scroll past its children, at offsets from its own row heights and
+  order. Labels, needs-you rows and the reordering change both, so pinned rows landed on top of others; inside a
+  laid-out list rows aren't pinned.
 - **Health:** a red pulse in place of the agent icon. The tooltip still names the agent.
 - **Urgent / blocking:** a flat tinted row and an icon. Blocking (red, stop sign): the spawner can't proceed
   without it. Urgent (amber, bolt): it fixes something critical. Hover for the reason. It stays until the session is
@@ -51,24 +61,30 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
 All state-derived, nothing from titles except the phase numbers.
 
 - **Spawner:** bb's own parent session if there is one, else the `--spawned-by` tag.
-- **Group:** the session's tag, else its spawner's (up the chain), else its job's (any phase with a group), else none.
+- **Group:** a bb child's is its parent's. Otherwise the session's tag, else its spawner's (up the chain), else its
+  job's (any phase with a group), else none.
 
 ## CLI
 
 ```bash
 bb session-agents tag [--thread <id>] [--group <name>] [--spawned-by <id>] [--priority urgent|blocking|needs-bdon|none] [--tier 1|2] [--reason <text>]
 bb session-agents show [--thread <id>]
+bb session-agents tidy [--dry-run]
 ```
 
 - `--thread` defaults to the session running the command. Tagging another session defaults `--spawned-by` to the
   caller, so a lead can tag what it starts: `bb session-agents tag --thread <child> --priority blocking --reason "<why>"`.
+- `--group` takes the spelling the group already has (the most used one). Into another group than the session's bb
+  parent's, it leaves the nest (above, "Child or sibling") and says so.
+- `tidy` moves every live child tagged into another group than its parent's out of the nest. Idempotent; `--dry-run` lists.
 - Only the options you pass change. `--group ""` clears the group, `--priority none` clears priority, reason and since.
   `needs-bdon` also stores `tier` (default 2, kept on a re-tag) and `since` (ISO time, set on the change into it); `show` prints them. `--tier` only goes with needs-bdon.
 - Tags are this plugin's thread metadata. The app polls them every 15 s.
 
 ## Checks
 
-`node derive.test.mjs` covers group inheritance, spawner precedence, the header rule, ordering, pips, the parked rule and the needs-bdon clearing rule.
+`node derive.test.mjs` covers group inheritance (bb children follow their parent), loose names, child vs sibling, the
+header and backlink rule, ordering, pips, the parked rule and the needs-bdon clearing rule.
 
 ## How the list is ordered
 

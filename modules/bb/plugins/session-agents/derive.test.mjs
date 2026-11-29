@@ -1,6 +1,6 @@
 // Run: node derive.test.mjs
 import assert from "node:assert/strict";
-import { groupOf, spawnerOf, layout, pipsFor, waitingOn, waitingTip, isBdonMessage, answeredSince, tierPlan } from "./derive.ts";
+import { groupOf, groupKey, leavesNest, spawnerOf, layout, pipsFor, waitingOn, waitingTip, isBdonMessage, answeredSince, tierPlan } from "./derive.ts";
 
 const threads = {
   h1: { id: "h1", projectId: "p", parentThreadId: null },
@@ -74,33 +74,39 @@ assert.equal(waitingTip(["a", "b"]), "Parked: a\nb");
 assert.equal(waitingTip(["1", "2", "3", "4", "5", "6", "7"]), "Parked: 1\n2\n3\n4\n5\n+2 more");
 console.log("derive: ok");
 
-// families: colour by root, flat descendants in spawn order, dashes
+// groups: one block each, by first session start; loose names; bb children follow their parent; the backlink
 {
   const T = (id, createdAt, parentThreadId = null) => ({ id, projectId: "p", parentThreadId, createdAt });
-  const th = { r1: T("r1", 100), r2: T("r2", 50), k1: T("k1", 300, "r1"), k2: T("k2", 200, "r1"), g1: T("g1", 400, "k1"),
-    hh: T("hh", 10), u: T("u", 500), cy1: T("cy1", 600), cy2: T("cy2", 700), z: T("z", 800), hk: T("hk", 900, "hh") };
-  const mt = { r1: { group: "Alpha" }, r2: { group: "Beta" }, k1: { group: "Kid1" }, k2: { group: "Kid2" }, g1: { group: "Grand" },
-    hh: { group: "Health" }, u: { group: "Orphan", spawnedBy: "gone" }, cy1: { group: "C1", spawnedBy: "cy2" }, cy2: { group: "C2", spawnedBy: "cy1" },
-    z: { group: "Zed" }, hk: { group: "Fromhealth" } };
+  const th = { dig: T("dig", 100), muse: T("muse", 200, "dig"), msg: T("msg", 210), hb: T("hb", 300), dep: T("dep", 310, "hb"),
+    tr: T("tr", 220), mine: T("mine", 50), money: T("money", 10), hh: T("hh", 900), kid: T("kid", 230, "msg") };
+  const mt = { muse: { group: "chief-of-staff" }, msg: { group: "Chief of staff", spawnedBy: "dig" }, hb: { group: "chief_of_staff", spawnedBy: "dig" },
+    dep: { group: "something else" }, tr: { group: "clarity", spawnedBy: "dig" }, mine: { group: "Clarity" }, money: { group: "Money" },
+    hh: { group: "HEALTH" }, kid: {} };
   const c = { thread: (id) => th[id], meta: (id) => mt[id], jobMates: () => [] };
-  const ids = Object.keys(th);
+  assert.equal(groupKey("Chief of staff"), groupKey("chief-of-staff"));
+  assert.equal(groupKey(" chief_of  staff "), "chief-of-staff");
+  assert.equal(groupOf("dep", c), "chief_of_staff", "a bb child is in its parent's group, whatever its own tag");
+  assert.equal(groupOf("muse", c), null, "nested under an ungrouped parent: ungrouped until it leaves the nest");
+  assert.equal(groupOf("kid", c), "Chief of staff");
+  assert.equal(leavesNest("muse", c), true, "tagged into a group its parent isn't in");
+  assert.equal(leavesNest("dep", c), true);
+  assert.equal(leavesNest("kid", c), false, "no own group: stays a child");
+  mt.dep = { group: "Chief-Of-Staff" };
+  assert.equal(leavesNest("dep", c), false, "same group, other spelling: stays a child");
+  assert.equal(leavesNest("msg", c), false, "not a bb child");
+  // the top-level list (bb's order is newest first); muse would be nested in bb, so it isn't in this list
+  const ids = ["hh", "hb", "tr", "msg", "dig", "mine", "money"];
   const L = layout(ids, c);
-  const hdr = (g) => [...L.values()].find((p) => p.header === g);
-  assert.deepEqual([hdr("Alpha").family, hdr("Alpha").dashes], ["Alpha", 0], "root");
-  assert.deepEqual([hdr("Kid2").family, hdr("Kid2").dashes], ["Alpha", 1], "earlier spawn = 1 dash");
-  assert.deepEqual([hdr("Kid1").family, hdr("Kid1").dashes], ["Alpha", 2]);
-  assert.deepEqual([hdr("Grand").family, hdr("Grand").dashes], ["Alpha", 3], "deeper flattens into the root's family");
-  assert.deepEqual([hdr("Orphan").family, hdr("Orphan").dashes], ["Orphan", 0], "unknown spawner -> root");
-  assert.equal(hdr("Fromhealth").dashes, 0, "health has no family");
-  assert.equal(hdr("Zed").dashes, 0);
-  // cycle: terminates, one root, the other a descendant
-  assert.deepEqual([hdr("C1").dashes, hdr("C2").dashes], [0, 1]);
-  assert.equal(hdr("C2").family, "C1");
-  // order: health first, then families by root start, descendants right after their root
-  const seq = [...L.values()].filter((p) => p.header).sort((a, b) => a.order - b.order).map((p) => p.header);
-  assert.deepEqual(seq, ["Health", "Beta", "Alpha", "Kid2", "Kid1", "Grand", "Orphan", "C1", "C2", "Zed", "Fromhealth"]);
+  const seq = [...L].sort((a, b) => a[1].order - b[1].order).map(([id]) => id);
+  assert.deepEqual(seq, ["hh", "money", "tr", "mine", "hb", "msg", "dig"], "health, then groups by first start (rows inside keep bb order), clarity merged, chief of staff merged, ungrouped last");
+  const headers = seq.filter((id) => L.get(id).header).map((id) => L.get(id).header);
+  assert.deepEqual(headers, ["HEALTH", "Money", "Clarity", "Chief of staff"], "one header per group, spelled like its first session");
+  assert.equal(L.get("hb").from, "dig", "the header row carries the backlink to the spawner of the group's first session (msg)");
+  assert.equal(L.get("tr").from, null, "clarity's first session (mine) wasn't spawned: no backlink");
+  assert.equal(L.get("money").from, null);
+  assert.equal(L.get("hb").depth, 0, "a sibling isn't nested under its fellow group members");
 }
-console.log("families ok");
+console.log("groups ok");
 
 // needs-bdon: only Bdon's own message after `since` clears it
 {
