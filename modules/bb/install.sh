@@ -66,10 +66,11 @@ done <<<"$installed"
 # with this user's rights). Bumping one: read the diff since the pinned commit, then change the sha here. The next run
 # removes the old pin and installs the new one; bb deletes a removed plugin's settings, and section 2 sets ours again.
 #   genui: our fork of ComicBit/bb-plugin-genui (branch bdon: upstream d8cac8d + closed questions look closed, a lone
-#   answer button sends at once, the Clarity design system's rounded squares, info-coloured diffs and a tinted segmented control). Upstreaming
+#   answer button sends at once, the Clarity design system's rounded squares, info-coloured diffs, a tinted segmented control, and the Inline UI section for spawned and automation threads,
+#   not just top-level ones: only workflow threads go without). Upstreaming
 #   is pending; bumping it means rebasing bdon onto upstream.
 git_plugins=(
-  "genui https://github.com/bcokert/bb-plugin-genui.git ab563a3bc91ede6ac547cd5e2f9ba2330df2e236"
+  "genui https://github.com/bcokert/bb-plugin-genui.git c21a46a99f023d3607cb4b2e8b267533a6435960"
 )
 for entry in "${git_plugins[@]}"; do
   read -r id url sha <<<"$entry"
