@@ -58,10 +58,10 @@ dashboard gets fixed.
   teal, cyan, blue, violet, magenta, gold, slate. They never mean anything. Set one with `data-accent`; everything
   below inherits it. Older tint names in the data map onto these: crimson and rose → magenta, ember, copper and
   amber → gold, green → teal.
-- **Players (or any small set of peers on one screen) take accents too**, in slot order: teal, cyan, blue, violet,
-  magenta, gold, then slate for the seventh and everyone after. Never cycle: two players in one hue would read as one.
-  Past seven, the name carries identity. Same rule as a goal: the accent colours only the player's square, segment
-  and swatch, never a meter or a status.
+- **Members of a small set take accents too** (players in a room, people on a project, any peers on one screen),
+  in a stable order (slot, creation): teal, cyan, blue, violet, magenta, gold, then slate for the seventh and
+  everyone after. Never cycle: two members in one hue read as one. Past seven, the name carries identity. Same rule
+  as a goal: the accent colours only the member's square, segment and swatch, never a meter or a status.
 - **Agents are told apart by icon; in a chat, also by colour** (the `--cl-agent-*` row above, Bdon 2026-11-26: he mixed up sessions): house (a pod on Bdon's personal login), briefcase (work login), HUD ring (Claire, his chief of staff),
   solid terminal (a Host agent), a person (Bdon), a cog (an app); crown = lead, branch = worker. Icons stay
   `--cl-agent` (neutral). A live claim glows `--cl-live`. One copy of the icons (the spec's SVG masks), used by
@@ -147,100 +147,146 @@ Each is drawn in the specimen; the life dashboard has the working code.
 - **Who chips**: the agent icon (`?` for an unknown agent, a mask like every icon), the claim (icon + age, glowing
   while live), the role (crown or branch), linked to the session.
 - **Tooltip**: `--cl-overlay`, `--cl-line-2` edge, body 12.
-- **Toast**: top right (full width on a phone), at most three, the same text twice is one toast. `--cl-overlay` with
-  a `--cl-line-2` edge for news, a `--cl-good` edge for a thing done, `--cl-attention-surface` with a
-  `--cl-attention` edge for an error. Body 13 `--cl-text-strong`. Says what happened, never how to fix it.
+- **Toast**: what an action did, or news from outside. `--cl-overlay` with a `--cl-line-2` edge for news, a
+  `--cl-good` edge for a thing done, `--cl-attention-surface` with a `--cl-attention` edge for an error. Body 13
+  `--cl-text-strong`, one line where it can. At most three; the same text twice is one toast; news and done leave
+  after 5s, errors after 8s. Says what happened, never how to fix it. Desktop: top right, up to 380px wide. Phone:
+  across the top, 12px from each side, below the status bar (`env(safe-area-inset-top)`).
 - **Bottom sheet**: what a tap on a tile, a cell or a row opens when the answer needs more than a tooltip (details,
-  a choice, a spend). Pinned bottom centre, up to 440px wide (the screen less 12px each side on a phone),
-  `--cl-overlay`, `--cl-line-2` edge, radius 4. A title (body 14 `--cl-text-strong`), a key/value list (keys as
-  small caps labels, values `--cl-text-strong`), then its buttons on the right: at most one primary, which names
-  the cost (`Buy · 43`). Esc, a tap outside or Cancel closes it.
+  a choice, a spend). `--cl-overlay`, `--cl-line-2` edge, radius 4, a soft drop shadow. A title (body 14
+  `--cl-text-strong`), a key/value list (keys as small caps labels, values `--cl-text-strong`), then its buttons on
+  the right: at most one primary, which names the cost (`Buy · 43`); a choice among a few values is a segmented
+  control. Esc, a tap outside, or Cancel closes it; one sheet at a time, and the page behind keeps scrolling.
+  Desktop: pinned bottom centre, up to 440px wide, focus moves into it and back to the tile on close. Phone: the
+  screen's width less 12px each side, above the home bar (`env(safe-area-inset-bottom)`), buttons at least
+  `--cl-target-sm` (36px) tall.
 - **Breadcrumbs**: mono 11 caps, `--cl-text-muted`; the current one in the accent. On phones: up, then current.
 
 ## Data
 
-Showing numbers across many things (players, goals, sessions). Built for the Archipelago tracker first. Every
-chart here is made of rounded squares and bars: **no circles, so no pies, donuts, gauges or chords**.
+How to show numbers across many things: players in a game, goals, habits, sessions, anyone who owes anyone. The
+Archipelago tracker drew it first, so its names appear in the examples; nothing here belongs to it. Every chart is
+built from rounded squares and bars: **no circles, so no pies, donuts, gauges or chords**. Each component says what
+it's for, how it's drawn, then how it works on a **desktop** (pointer, hover, keyboard) and on a **phone** (touch,
+no hover, one column).
 
-**Encodings**, each keeping colour to one meaning:
+**Encodings**: no new hues, each colour still means one thing.
 
 | Says | Encoding | Never |
 |---|---|---|
-| progress (a count toward a total) | length, filled in `--cl-meter-fill` (cyan, a count); `--cl-meter-done` (green) only at 100% or the goal | green before it's done |
-| who (a player, a goal) | an accent (see Colour) on a 7px square, a segment, a 6px swatch | a meter, a status |
-| importance (ordinal, few steps) | lightness: `--cl-ord-1` → `--cl-ord-3`, brightest most important | a hue |
-| set aside (a trap, an avoided hint, a player's own world) | `--cl-hatch` (or `--cl-hatch-over` on a fill) | red |
-| how many (a count in a cell) | `--cl-seq-1` → `--cl-seq-5`, five steps of cyan; zero is `--cl-future` with no number | more than one hue |
-| a hint's status | a glyph plus brightness (below); only found takes a colour | a colour per status |
+| progress (a count toward a total) | length, filled in `--cl-meter-fill` (cyan: a count); `--cl-meter-done` (green) only at 100% or the goal | green before it's done |
+| who (a member of a small set) | an accent on a 7px square, a segment, a 6px swatch (Colour: members take accents) | a meter, a status |
+| importance (a few ordered steps) | lightness, `--cl-ord-1` → `--cl-ord-3`, brightest most important | a hue |
+| set aside (counted, but unwanted or owed to no one) | `--cl-hatch`, or `--cl-hatch-over` on a fill | red |
+| how many (a count in a cell) | `--cl-seq-1` → `--cl-seq-5`, five steps of cyan; zero is `--cl-future` and draws no number | a second hue |
+| a priority someone set | a status glyph plus brightness; only done takes a colour | a colour per status |
+
+**Interaction, everywhere**
+
+- **Desktop**: hover shows a tooltip with the exact numbers and names (`bdon-sts: 147 / 434`); a click selects or
+  opens; every tappable mark is a `<button>`, reachable by Tab, opened by Enter, with the focus ring. Esc closes
+  what opened.
+- **Phone**: there is no hover, so nothing important lives only in a tooltip: what a tooltip says is also in the
+  sheet a tap opens. A mark smaller than `--cl-target-sm` (36px) isn't a tap target on its own; its row, tile or
+  cell is. Marks keep their size; the target around them grows.
 
 **Components**
 
-- **Meter**: a `--cl-meter-h` (6px) track in `--cl-meter-track`, filled from the left, radius 2. Every meter in a
-  list is the same length and shows **percent**; the count sits beside it in mono (`147 / 434`, the done part
-  `--cl-text-strong` 700). Length never scales with the total: a big total would dwarf everyone else. Nothing to
-  count yet: the track in `--cl-future`, no fill.
-- **Segmented bar**: part-of-whole and progress in one, for a total made of a few members (a room's checks).
-  `--cl-bar-h` (14px), one segment per member as wide as its share of the total, `--cl-seg-gap` between them; each
-  segment's track is its accent 14% over `--cl-fill`, filled to its done part in the full accent. A segment is at
-  least 3px. Hover names it; a tap selects the member. Beside a **stat** (below), never alone.
-- **Stat**: the one big number of a panel. Mono 700 28 `--cl-text-strong`, then `/ total` mono 14
-  `--cl-text-muted`, then the percent mono 700 14 `--cl-info`. Smaller facts beside it: a small caps label over a
-  mono 700 16 value.
-- **Ordinal stack**: a meter's shape split by importance (`--cl-ord-1..3`, then `--cl-hatch` for the set-aside
-  part), 1px between parts, widths by count. A legend says which step is which (Legend, below).
-- **Age chip**: a small chip with the time since something last moved, mono (`3m`, `11h`, `1d`). Live (`chip.live`)
-  while it's recent; `--cl-wobble` text once it's stale; plain between. Each app sets its two thresholds (the
-  tracker: live under 15 minutes, stale over a day). Never red: idle isn't broken. The tooltip gives the full time.
-- **Owe chips**: two small chips, `↑3` (holding three things for others) and `↓2` (waiting on two), mono. A zero
-  stays, muted, so rows line up.
-- **Credit row**: things you can spend now, as squares (`--cl-credit`, 12px, 3px apart), each lit in
-  `--cl-credit-lit` with a small glow (earned). Last comes one unlit square (`--cl-tile-off`) filling from the
-  bottom in `--cl-credit-next`: the way to the next one. Then the numbers in mono (`3 · 147/43 pts · 25 to next`).
-  None to spend: just the partial square. Not pips: pips mean a third of a tier.
-- **Tile board**: every thing you could reveal (a hint), as a named tile in an auto-fill grid (`--cl-tile-w`,
-  170px; `--cl-tile-w-sm` 140px on a phone; 4px gaps), `--cl-tile-h` (38px) tall, radius 2, body 12. Names, not
-  bare marks: picking one needs the name. A small mark on the left edge says the state:
+- **Meter**: progress of one thing toward its total (checks done, todos closed, a habit's month).
+  - A `--cl-meter-h` (6px) track in `--cl-meter-track`, filled from the left, radius 2. The count beside it in mono
+    (`147 / 434`, the done part `--cl-text-strong` 700).
+  - In a list every meter is the same length and shows **percent**. Length never scales with the total: one big
+    total would dwarf the rest. Nothing to count yet: the track in `--cl-future`, no fill.
+  - Desktop: a column of its own in the row, at least 100px. Phone: it takes the row's middle line, full width, the
+    count at its right end.
+- **Segmented bar**: part-of-whole and progress in one, for a total made of a few members (a room's checks, a
+  project's todos by goal).
+  - `--cl-bar-h` (14px); one segment per member, as wide as its share of the total, `--cl-seg-gap` apart. A
+    segment's track is its accent 14% over `--cl-fill`, filled to its done part in the full accent. At least 3px.
+  - Always beside a **stat** (the total), never alone. Up to about a dozen members; past that, a meter per row.
+  - Desktop: hover names the segment; a click selects the member. Phone: full width under the stat; the segments
+    don't take taps (too thin), the member's row does.
+- **Stat**: a panel's one big number. Mono 700 28 `--cl-text-strong`, then `/ total` mono 14 `--cl-text-muted`,
+  then the percent mono 700 14 `--cl-info`. Smaller **facts** beside it: a small caps label over a mono 700 16 value
+  (or a row of marks, as `Goals ■■■■`). Desktop: stat, bar and facts on one line. Phone: stat, then the bar, then
+  the facts, stacked.
+- **Ordinal stack**: what a count is made of, by importance (items received: progression, useful, filler, trap;
+  todos by priority). A meter's shape split into `--cl-ord-1..3` parts, then `--cl-hatch` for the set-aside part,
+  1px apart, widths by count. Always with its legend (below). Desktop: a narrow column in the row. Phone: too small
+  to read in a row, so it moves to the row's sheet or detail view (minimised, never dropped).
+- **Age chip**: time since something last moved (`3m`, `11h`, `1d`), a small mono chip. Live (`chip.live`) while
+  recent, `--cl-wobble` text once stale, plain between. The app sets both thresholds (the tracker: live under 15
+  minutes, stale over a day; a session list might use 5 minutes and a week). Never red: idle isn't broken. It ticks
+  with the page, no faster than every 15 seconds. Desktop: the tooltip gives the full date and time. Phone: the
+  full time is in the sheet.
+- **Owe chips**: a member's share of a flow, as two small mono chips, `↑3` (holding three for others) and `↓2`
+  (waiting on two). A zero stays, muted, so rows line up. They're the phone's (and a big set's) form of the matrix.
+- **Credit row**: things you can spend now (hints, skips, tokens).
+  - Squares (`--cl-credit`, 12px, 3px apart), each lit in `--cl-credit-lit` with a small glow (earned). Last, one
+    unlit square (`--cl-tile-off`) filling from the bottom in `--cl-credit-next`: the way to the next one. Then the
+    numbers in mono (`3 · 147/43 pts · 25 to next`). Nothing to spend: only the partial square.
+  - Past about ten, show ten squares and the number. Not pips: pips mean a third of a tier.
+  - Desktop and phone alike: a line at the top of what it spends on; on a phone the numbers wrap under the squares.
+- **Tile board**: a set of named things you can pick to reveal, buy, or act on (hints, unlockables, a backlog).
+  - Named tiles in an auto-fill grid: at least `--cl-tile-w` (170px) wide on a desktop, `--cl-tile-w-sm` (140px)
+    on a phone (two columns at 390px); `--cl-tile-h` (38px) tall; 4px gaps; radius 2; body 12. Names, not bare
+    marks: picking one needs the name.
+  - A small mark on the tile's left edge says its state:
 
-  | State | Tile | Mark |
-  |---|---|---|
-  | Hidden | `--cl-tile-off`, name `--cl-text-muted` | 4px `--cl-unset` square, faint |
-  | Lit (affordable now) | `--cl-tile-lit`, name `--cl-text` | 4px `--cl-credit-lit` square with a small glow. When one is affordable, all are, so every hidden tile lights together |
-  | Revealed | `--cl-tile-rev`, name `--cl-text-strong`, the answer under it (mono 10: glyph, item, → whom) | a 2px bar down the left in `--cl-text-subtle` |
-  | Revealed, priority | as revealed | the bar in `--cl-text-strong` with a small glow (now: the one to go get) |
-  | Revealed, avoid | `--cl-fill`, text muted | the bar hatched |
-  | Revealed, found | `--cl-tile-found`, text subtle | the bar in `--cl-good` |
-  | Gone (it isn't in this world) | no fill, text muted | faint |
-  | Busy | pulses (States) | unchanged |
+    | State | Tile | Mark |
+    |---|---|---|
+    | Hidden | `--cl-tile-off`, name `--cl-text-muted` | 4px `--cl-unset` square, faint |
+    | Available (you can take it now) | `--cl-tile-lit`, name `--cl-text` | 4px `--cl-credit-lit` square with a small glow. When the cost is the same for all, all light together |
+    | Revealed | `--cl-tile-rev`, name `--cl-text-strong`, the answer under it (mono 10: glyph, then the answer) | 2px bar down the left, `--cl-text-subtle` |
+    | Revealed, priority | as revealed | the bar `--cl-text-strong` with a small glow (now: the one to go get) |
+    | Revealed, avoid | `--cl-fill`, text muted | the bar hatched |
+    | Done | `--cl-tile-found`, text subtle | the bar `--cl-good` |
+    | Gone (it doesn't exist here) | no fill, text muted | faint |
+    | Busy (waiting on an answer) | pulses (States) | unchanged |
 
-  A tap opens a bottom sheet (details, or what it costs and Buy). Filters above it are a mono filter input and a
-  segmented control with mono counts (`All`, `Revealed 5`, `Hidden 422`). A long board shows the first rows and a
-  `N more` button, never an endless page.
-- **Status glyphs**: mono 700 10, in a 14px box. `✓` found (`--cl-good`), `▲` priority (`--cl-text-strong`),
-  `–` no priority, `✕` avoid, `·` unspecified (all `--cl-text-muted`). Shape carries the status, brightness its
-  weight; the system has no "important" hue and doesn't spend one here.
-- **Matrix**: who owes whom. Rows are the givers (finder), columns the receivers, a header cell saying so
-  (`in ↓ for →`); axis labels display caps 10 `--cl-text-muted` with the member's swatch. Cells `--cl-cell-w` x
-  `--cl-cell-h` (40x30), `--cl-seg-gap` apart, radius 2, filled on the sequential ramp by count (quantised to five
-  steps, the biggest count is step 5), the number mono 600 11 `--cl-text-strong` on a dark halo. Zero: `--cl-future`,
-  no number, not tappable. The diagonal (a member's own world) carries `--cl-hatch-over`. A tap picks a cell:
-  the rest of the matrix drops to 40% and a chip in the heading names the pick (`bdon-sts → Will ✕`), which clears
-  it. No outline: inside a panel boxes are fills. Past six members (a phone's width), the matrix becomes each
-  member's owe chips.
-- **Legend**: label in place first (a segment's tooltip, an axis, the number on a cell). A legend only for an
-  encoding nothing labels where it sits (the ordinal stack, the ramp, the status glyphs): one row under the
-  chart, each entry an 8px swatch or the glyph, then a mono 10 label in `--cl-text-muted`. Never a box around it.
+  - Above it, a mono filter input and a segmented control with mono counts (`All`, `Revealed 5`, `Hidden 422`). A
+    long board shows its first ~150 tiles and an `N more` button, never an endless page.
+  - Desktop: hover steps the fill up and the tooltip gives the full name and answer; a click or Enter opens the
+    sheet. Phone: a tap opens the sheet (the tile is its own target, 38px tall); names that don't fit end in an
+    ellipsis and the sheet has them whole.
+- **Status glyphs**: a priority someone set on a thing. Mono 700 10 in a 14px box: `✓` done (`--cl-good`), `▲`
+  priority (`--cl-text-strong`), `–` no priority, `✕` avoid, `·` unset (all `--cl-text-muted`). Shape carries the
+  status, brightness its weight; the system has no "important" hue. They sit before the thing they mark, in a tile's
+  answer line, a list row, a sheet; changing one is a segmented control in the sheet.
+- **Matrix**: a flow between members of a small set (who holds whose items, who reviews whom, which session hands
+  work to which).
+  - Rows give, columns receive; the corner cell says so (`in ↓ for →`). Axis labels display caps 10
+    `--cl-text-muted` with the member's swatch.
+  - Cells `--cl-cell-w` x `--cl-cell-h` (40x30), `--cl-seg-gap` apart, radius 2, on the sequential ramp by count
+    (step = ceil(5 × count / biggest), so the biggest is always step 5), the number mono 600 11
+    `--cl-text-strong` on a dark halo. Zero: `--cl-future`, no number, not tappable. The diagonal (a member to
+    itself) carries `--cl-hatch-over`. Always with the ramp's legend.
+  - Picking a cell filters what's beside it (the list of those items): the rest of the matrix drops to 40% and a
+    chip in the heading names the pick (`bdon-sts → Will ✕`); the chip, the same cell again, or Esc clears it. No
+    outline: inside a panel boxes are fills.
+  - Desktop: hover gives the count in words (`bdon-sts holds 4 for Will`). Phone: cells grow to
+    `--cl-target-sm` (36px) tall and share the width; up to six members fit at 390px. Past six, on either, the
+    matrix gives way to owe chips per member.
+- **Bottom sheet** (Components) is where a tap on a tile, a cell or a row goes when the answer needs more than a
+  tooltip; **toasts** (Components) say what an action did.
+- **Legend**: label in place first (an axis, the number on a cell, the count beside a meter). A legend only for an
+  encoding nothing labels where it sits (an ordinal stack, a ramp, status glyphs): one row under the chart, each
+  entry an 8px swatch or the glyph, then a mono 10 label in `--cl-text-muted`. Never boxed. On a phone it wraps;
+  it never hides behind a button.
 
 **Rules**
 
-- **Labels**: numbers in mono, tabular, always with their total where one exists (`77 / 184`, not `42%` alone).
-  Percent is rounded to a whole number. No units in words where a symbol works (`↑`, `↓`, `pts`).
-- **Empty**: no data yet is the shape in `--cl-future` with no fill (a meter, a matrix cell); no rows at all is
-  "Nothing yet" once. No ghost tiles, no zero bars drawn as if filled.
+- **Labels**: numbers in mono, tabular, with their total wherever one exists (`77 / 184`, never `42%` alone).
+  Percent rounds to a whole number. A symbol beats a word (`↑`, `↓`, `pts`).
+- **Empty**: no data yet is the shape in `--cl-future`, unfilled (a meter, a cell); no rows at all is "Nothing yet"
+  once. No ghost tiles, no zero bars drawn as if filled.
 - **Order**: rows keep a stable order (slot, creation) so a live update never moves what you're about to tap.
   Sorting is a segmented control, never automatic.
-- **Phone**: the same marks, fewer columns. A roster row stacks into three lines (name and age / meter and
-  count / game and owe chips); the ordinal stack moves into the row's sheet (minimised, never dropped). Tile
-  boards drop to `--cl-tile-w-sm`. The matrix stays up to six members, then turns into owe chips.
+- **Live data**: a page that polls shows its freshness once, in the header: a saving square (`--cl-good` fresh,
+  `--cl-wobble` late, `--cl-attention` failing) and the age. Values change in place, without animation.
+- **Phone layout**: the same marks in one column. A roster row stacks into three lines: name and age chip, then
+  meter and count, then the secondary text (a game, a project) and owe chips. Wide panels side by side on a desktop
+  (a matrix beside its list) stack, the chart first.
 
 ## Progression
 

@@ -378,6 +378,11 @@ a.chip:hover { filter: brightness(1.35); }
 .sheet .kv dd { margin: 0; display: flex; align-items: center; color: var(--cl-text-strong); min-width: 0; overflow-wrap: anywhere; }
 .sheet .acts { display: flex; gap: var(--cl-space-3); justify-content: flex-end; flex-wrap: wrap; }
 .toasts { display: flex; flex-direction: column; gap: var(--cl-space-3); max-width: 380px; }
+.phones { display: flex; gap: var(--cl-space-6); flex-wrap: wrap; align-items: flex-start; }
+.phone .scr.tall { height: auto; } .phone .scr.sheeted { min-height: 560px; }
+.phone .scr .sheet { margin-top: auto; padding: var(--cl-space-5); }
+.phone .scr .toast { padding: var(--cl-space-3) var(--cl-space-5); }
+.phone .scr .tile { min-width: 0; }
 
 /* ---- phone mock ---- */
 .phone { width: min(390px, 100%); border: 1px solid var(--cl-line-2); border-radius: var(--cl-radius-lg); background: var(--cl-bg); overflow: hidden; display: flex; flex-direction: column; }
@@ -400,12 +405,19 @@ a.chip:hover { filter: brightness(1.35); }
   .thr { font-size: var(--cl-text-11); }
   .thr th, .thr td { padding-inline: var(--cl-space-2); }
   .thr tbody th div { gap: var(--cl-space-4); font-size: var(--cl-text-10); }
+}
+/* data components lay out by the width they get (a phone, or a phone mock on a desktop) */
+.cq { container-type: inline-size; min-width: 0; }
+@container (max-width: 560px) {
   .room { grid-template-columns: minmax(0, 1fr); gap: var(--cl-space-4); }
   .pl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nm ends" "meter ct" "gm owes"; gap: var(--cl-space-2) var(--cl-space-4); padding: var(--cl-space-4) var(--cl-space-3); }
   .pl .nm { grid-area: nm; } .pl .gm { grid-area: gm; } .pl .meter { grid-area: meter; } .pl .ct { grid-area: ct; }
   .pl .stack { display: none; } .pl .owes { grid-area: owes; } .pl .ends { grid-area: ends; }
   .tiles { grid-template-columns: repeat(auto-fill, minmax(var(--cl-tile-w-sm), 1fr)); }
 }
+/* phone sizes for taps: on a phone, and inside the phone mocks */
+@media (max-width: 767px) { .mx { width: 100%; } .mx td { width: auto; height: var(--cl-target-sm); } .sheet .btn { height: var(--cl-target-sm); } }
+.phone .mx { width: 100%; } .phone .mx td { width: auto; height: var(--cl-target-sm); } .phone .sheet .btn { height: var(--cl-target-sm); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .need.t1 { background-color: color-mix(in srgb, var(--cl-primary) 20%, transparent); } .tile.busy { background: var(--cl-fill-3); } }
 </style>
 </head>
@@ -529,14 +541,14 @@ a.chip:hover { filter: brightness(1.35); }
   </div></section>
 
   <!-- ===================== DATA ===================== -->
-  <section class="pn" data-accent="cyan"><h2 class="hd">Data<span class="cp">no new hues · no circles · the Archipelago tracker's room</span></h2><div class="bd">
+  <section class="pn" data-accent="cyan"><h2 class="hd">Data<span class="cp">no new hues · no circles · desktop above, phone at the end</span></h2><div class="bd">
     <div class="box it"><div class="lb">Stat · segmented bar · facts</div>
-      <div class="room" id="dx-room"></div>
-      <span class="cp">one segment per player, as wide as their share of the room, filled to their checks · hover names it</span></div>
+      <div class="cq"><div class="room" id="dx-room"></div></div>
+      <span class="cp">one segment per member, as wide as its share of the total, filled to its done part · desktop: hover names it, a click selects · phone: stacks, segments don't take taps</span></div>
     <div class="box it"><div class="lb">Roster rows · players take accents in slot order</div>
-      <div class="roster" id="dx-roster"></div>
+      <div class="cq"><div class="roster" id="dx-roster"></div></div>
       <div class="legend" id="dx-ordleg"></div>
-      <span class="cp">name · game · meter (percent, same length for all) · count · items by importance · ↑ holds for others ↓ waiting on · age · goal · slot order, never re-sorted live · on a phone the item stack moves into the sheet</span></div>
+      <span class="cp">name · game · meter (percent, same length for all) · count · items by importance · ↑ holds for others ↓ waiting on · age · goal · stable order, never re-sorted live · phone: three lines, the item stack moves into the sheet</span></div>
     <div class="cols">
       <div class="box it"><div class="lb">Meter · --cl-meter-h</div>
         <div id="dx-meters" style="display:flex;flex-direction:column;gap:var(--cl-space-4);width:100%"></div>
@@ -565,34 +577,53 @@ a.chip:hover { filter: brightness(1.35); }
     </div>
     <div class="box it"><div class="lb">Tile board · states</div>
       <div class="tiles" id="dx-states"></div>
-      <span class="cp">named tiles, not bare marks: picking one needs the name · when one is affordable all hidden tiles light together</span></div>
+      <span class="cp">named tiles, not bare marks: picking one needs the name · when the cost is the same for all, all light together</span></div>
     <div class="box it"><div class="lb">Tile board · in place</div>
       <div class="credit" id="dx-credit-b"></div>
       <div class="tools"><input class="inp" placeholder="filter" aria-label="Filter"><div class="seg"><button class="btn" aria-pressed="true">All</button><button class="btn" aria-pressed="false">Revealed <span class="n">5</span></button><button class="btn" aria-pressed="false">Hidden <span class="n">422</span></button></div></div>
       <div class="tiles" id="dx-board"></div>
       <button class="btn" style="width:100%">187 more</button>
-      <span class="cp">a tap opens the sheet · a long board shows its first rows and a more button</span></div>
+      <span class="cp">desktop: hover steps up, a click or Enter opens the sheet · phone: two columns, a tap opens the sheet · a long board ends in a more button</span></div>
     <div class="cols w2">
       <div class="box it"><div class="lb">Matrix · finder rows x receiver columns</div>
         <div class="demo" id="dx-mx"></div><div class="legend" id="dx-mxleg"></div>
-        <span class="cp">cells on the ramp, number on a halo · zero draws nothing · the diagonal (own world) hatched</span></div>
+        <span class="cp">rows give, columns receive · cells on the ramp, number on a halo · zero draws nothing · the diagonal hatched · phone: cells 36px tall, up to six members, then owe chips</span></div>
       <div class="box it"><div class="lb">Matrix · a cell picked</div>
         <div class="demo"><span class="chip">bdon-sts → Will ✕</span></div>
         <div class="demo" id="dx-mx2"></div>
         <span class="cp">the rest drops to 40% · the chip names the pick and clears it · no outline: boxes are fills</span></div>
       <div class="box it"><div class="lb">Bottom sheet · buy</div>
         <div class="sheet"><h3>Defect Act 2 Campfire 2</h3><dl class="kv"><dt>Asks</dt><dd>What's at Defect Act 2 Campfire 2?</dd><dt>Cost</dt><dd class="mono">43 of 147 pts</dd></dl><div class="acts"><button class="btn">Cancel</button><button class="btn primary">Buy · 43</button></div></div>
-        <span class="cp">pinned bottom centre in an app · one primary, naming the cost</span></div>
+        <span class="cp">desktop: bottom centre, 440px, focus moves in · phone: full width less 12px, above the home bar, 36px buttons · one primary, naming the cost</span></div>
       <div class="box it"><div class="lb">Bottom sheet · details</div>
         <div class="sheet"><h3>Second Floor Key</h3><dl class="kv"><dt>Where</dt><dd>Silent Reached Floor 41</dd><dt>Holds it</dt><dd><span class="sq7" data-accent="teal">bdon-sts</span></dd><dt>For</dt><dd><span class="sq7" data-accent="blue">qrayxSM64</span></dd><dt>Status</dt><dd><span class="g s30">▲</span>Priority</dd></dl><div class="acts"><div class="seg"><button class="btn" aria-pressed="true">Priority</button><button class="btn" aria-pressed="false">None</button><button class="btn" aria-pressed="false">Avoid</button></div><button class="btn">Close</button></div></div>
         <span class="cp">keys as small caps labels · values strong · a choice is a segmented control</span></div>
       <div class="box it"><div class="lb">Toasts · news, done, error</div>
         <div class="toasts"><div class="toast">Swarm Host: priority</div><div class="toast good">Second Floor Key revealed</div><div class="toast bad">No answer from the server</div></div>
-        <span class="cp">top right · at most three · the same text twice is one toast</span></div>
+        <span class="cp">desktop: top right · phone: across the top · at most three, same text twice is one · 5s, errors 8s</span></div>
       <div class="box it"><div class="lb">Legend rule</div>
         <div class="legend" id="dx-leg"></div>
         <span class="cp">label in place first (a tooltip, an axis, a number) · a legend only for what nothing labels where it sits · one row under the chart, never boxed</span></div>
     </div>
+    <div class="sec"><div class="lb">On a phone · 390px · the same components, one column</div>
+      <div class="phones">
+        <div class="phone"><div class="scr tall cq">
+          <div class="toast good">Second Floor Key revealed</div>
+          <div class="room" id="dx-ph-room"></div>
+          <div class="roster" id="dx-ph-roster"></div>
+        </div></div>
+        <div class="phone"><div class="scr tall sheeted cq">
+          <div class="credit" id="dx-ph-credit"></div>
+          <div class="tiles" id="dx-ph-tiles"></div>
+          <div class="sheet"><h3>Defect Act 2 Campfire 2</h3><dl class="kv"><dt>Asks</dt><dd>What's at Defect Act 2 Campfire 2?</dd><dt>Cost</dt><dd class="mono">43 of 147 pts</dd></dl><div class="acts"><button class="btn">Cancel</button><button class="btn primary">Buy · 43</button></div></div>
+        </div></div>
+        <div class="phone"><div class="scr tall cq">
+          <div class="demo"><span class="chip">bdon-sts → Will ✕</span></div>
+          <div id="dx-ph-mx"></div>
+          <div class="legend" id="dx-ph-mxleg"></div>
+        </div></div>
+      </div>
+      <span class="cp">room: stat, bar, facts stacked · roster rows in three lines · board in two columns, a tap opens the sheet above the home bar · matrix cells grow to 36px</span></div>
   </div></section>
 
   <!-- ===================== PROGRESSION ===================== -->
@@ -843,6 +874,11 @@ document.addEventListener("focusout", () => tip.classList.remove("on"));
     ${M.map((r, i) => `<tr><th class="r" data-accent="${MN[i][1]}"><span class="sw"></span>${MN[i][0]}</th>${r.map((n, j) => `<td class="${i === j ? "self" : ""}"><button class="${n ? "" : "z"}${pick && i === pick[0] && j === pick[1] ? " on" : ""}" style="${n ? `background-color:var(--cl-seq-${Math.ceil(5 * n / max)})` : ""}"${n ? ` data-tip="${MN[i][0]} holds ${n} for ${MN[j][0]}"` : " tabindex=\"-1\""}>${n || ""}</button></td>`).join("")}</tr>`).join("")}</table>`;
   put("#dx-mx", mx()); put("#dx-mx2", mx([0, 3]));
   put("#dx-mxleg", `<span><i style="background:var(--cl-future)"></i>0</span>` + [1, 2, 3, 4, 5].map((n) => `<span><i style="background:var(--cl-seq-${n})"></i>${n === 5 ? "most" : ""}</span>`).join("") + `<span><i style="background:var(--cl-fill-3) var(--cl-hatch-over)"></i>own world</span>`);
+  document.querySelector("#dx-ph-room").innerHTML = document.querySelector("#dx-room").innerHTML;
+  document.querySelector("#dx-ph-roster").innerHTML = document.querySelector("#dx-roster").innerHTML.replace(' sel"', '"');
+  put("#dx-ph-credit", credit(3, 42, "3 · 147/43 pts · 25 to next"));
+  put("#dx-ph-tiles", B.slice(0, 8).map(([c, n, a, s]) => tile(c, n, a, s)).join(""));
+  put("#dx-ph-mx", mx([0, 3])); put("#dx-ph-mxleg", document.querySelector("#dx-mxleg").innerHTML);
   put("#dx-leg", ordleg + `<span><span class="g s30">▲</span>priority</span>`);
 }
 </script>
