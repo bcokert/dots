@@ -145,7 +145,9 @@ a.chip:hover { filter: brightness(1.35); }
 #tip.on { display: block; }
 
 /* ---- toast ---- */
-.toast { padding: var(--cl-space-4) var(--cl-space-6); border: 1px solid var(--cl-attention); border-radius: var(--cl-radius-lg); background: var(--cl-attention-surface); color: var(--cl-text-strong); font-size: var(--cl-text-13); }
+.toast { padding: var(--cl-space-4) var(--cl-space-6); border: 1px solid var(--cl-line-2); border-radius: var(--cl-radius-lg); background: var(--cl-overlay); color: var(--cl-text-strong); font-size: var(--cl-text-13); }
+.toast.good { border-color: var(--cl-good); }
+.toast.bad { border-color: var(--cl-attention); background: var(--cl-attention-surface); }
 
 /* ---- project card, todo rows (paper) ---- */
 .pc { display: flex; flex-direction: column; gap: var(--cl-space-3); padding: var(--cl-space-5) var(--cl-space-5); border-radius: var(--cl-radius-lg); background: var(--cl-fill); max-width: 280px; }
@@ -287,6 +289,96 @@ a.chip:hover { filter: brightness(1.35); }
 .ctx .grp { display: flex; align-items: center; gap: var(--cl-space-5); font: 600 var(--cl-text-12)/16px var(--cl-font-display); letter-spacing: var(--cl-track-label); text-transform: uppercase; color: var(--cl-text-strong); }
 .ctx .grp .rk { flex: 1; }
 
+/* ---- data (DESIGN.md, Data) ---- */
+.meter { position: relative; height: var(--cl-meter-h); background: var(--cl-meter-track); border-radius: var(--cl-radius-sm); overflow: hidden; min-width: 60px; }
+.meter > i { position: absolute; inset: 0 auto 0 0; background: var(--cl-meter-fill); border-radius: var(--cl-radius-sm); }
+.meter.done > i { background: var(--cl-meter-done); }
+.meter.none { background: var(--cl-future); }
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: var(--cl-space-5); align-items: center; width: 100%; }
+.ct { font: 500 var(--cl-text-12)/1 var(--cl-font-mono); letter-spacing: var(--cl-track-mono); color: var(--cl-text-subtle); text-align: right; font-feature-settings: "tnum"; white-space: nowrap; }
+.ct b { color: var(--cl-text-strong); font-weight: 700; }
+.segbar { display: flex; gap: var(--cl-seg-gap); height: var(--cl-bar-h); min-width: 0; }
+.segbar > div { position: relative; min-width: 3px; background: color-mix(in srgb, var(--cl-accent) 14%, var(--cl-fill)); border-radius: var(--cl-radius-sm); overflow: hidden; }
+.segbar > div > i { position: absolute; inset: 0 auto 0 0; background: var(--cl-accent); }
+.stat { display: flex; align-items: baseline; gap: var(--cl-space-4); }
+.stat .v { font: 700 var(--cl-text-28)/32px var(--cl-font-mono); letter-spacing: var(--cl-track-mono); color: var(--cl-text-strong); font-feature-settings: "tnum"; }
+.stat .of { font: 500 var(--cl-text-14)/1 var(--cl-font-mono); color: var(--cl-text-muted); }
+.stat .pc { font: 700 var(--cl-text-14)/1 var(--cl-font-mono); color: var(--cl-info); }
+.room { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--cl-space-6); align-items: center; }
+.facts { display: flex; gap: var(--cl-space-6); }
+.fact { display: flex; flex-direction: column; gap: var(--cl-space-2); }
+.fact .v { font: 700 var(--cl-text-16)/20px var(--cl-font-mono); color: var(--cl-text-strong); font-feature-settings: "tnum"; }
+.sqs { display: flex; gap: 3px; } .sqs .mk { width: 10px; height: 10px; }
+.stack { display: flex; height: var(--cl-meter-h); width: 100%; min-width: 60px; gap: 1px; border-radius: var(--cl-radius-sm); overflow: hidden; background: var(--cl-future); }
+.o1 { background: var(--cl-ord-1); } .o2 { background: var(--cl-ord-2); } .o3 { background: var(--cl-ord-3); } .o4 { background: var(--cl-hatch); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--cl-space-2) var(--cl-space-5); font: 500 var(--cl-text-10)/14px var(--cl-font-mono); letter-spacing: var(--cl-track-mono); color: var(--cl-text-muted); }
+.legend span { display: inline-flex; align-items: center; gap: var(--cl-space-2); }
+.legend span > i { width: 8px; height: 8px; border-radius: var(--cl-radius-sm); flex: none; }
+.ramp { display: flex; gap: var(--cl-seg-gap); }
+.ramp > div { display: flex; flex-direction: column; gap: var(--cl-space-2); align-items: center; }
+.ramp > div > i { width: var(--cl-cell-w); height: var(--cl-cell-h); border-radius: var(--cl-radius-sm); }
+.roster { display: flex; flex-direction: column; width: 100%; }
+.pl { display: grid; align-items: center; gap: var(--cl-space-5); padding: var(--cl-space-3) var(--cl-space-4); border-radius: var(--cl-radius-lg);
+  grid-template-columns: minmax(110px, 1.1fr) minmax(90px, .8fr) minmax(100px, 2fr) 84px 64px 92px 52px; }
+.pl + .pl { box-shadow: 0 -1px 0 var(--cl-line); }
+.pl.sel { background: var(--cl-selected); box-shadow: none; }
+.pl .nm { display: flex; align-items: center; gap: var(--cl-space-3); min-width: 0; font-weight: 500; color: var(--cl-text-strong); }
+.pl .nm::before, .sq7::before { content: ""; width: 7px; height: 7px; flex: none; background: var(--cl-accent); border-radius: var(--cl-radius-sm); }
+.pl .nm span, .pl .gm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl .gm { font-size: var(--cl-text-12); color: var(--cl-text-subtle); }
+.pl .owes, .pl .ends { display: flex; gap: var(--cl-space-2); justify-content: flex-end; align-items: center; }
+.pl .ends { gap: var(--cl-space-3); }
+.chip.stale { color: var(--cl-wobble); }
+.chip.zero { color: var(--cl-text-muted); }
+.st.unset { background: var(--cl-unset); } .st.goal { background: var(--cl-good); box-shadow: 0 0 var(--cl-glow-sm) color-mix(in srgb, var(--cl-good) 55%, transparent); }
+.sq7 { display: inline-flex; align-items: center; gap: var(--cl-space-3); font-size: var(--cl-text-13); color: var(--cl-text-strong); }
+.credit { display: flex; align-items: center; gap: var(--cl-space-4); flex-wrap: wrap; }
+.credit .sq { display: flex; gap: 3px; }
+.credit .sq i { position: relative; width: var(--cl-credit); height: var(--cl-credit); border-radius: var(--cl-radius-sm); background: var(--cl-credit-lit); box-shadow: 0 0 var(--cl-glow-sm) color-mix(in srgb, var(--cl-credit-lit) 55%, transparent); overflow: hidden; }
+.credit .sq i.next { background: var(--cl-tile-off); box-shadow: none; }
+.credit .sq i.next b { position: absolute; inset: auto 0 0 0; background: var(--cl-credit-next); }
+.g { display: inline-flex; align-items: center; justify-content: center; width: 14px; flex: none; font: 700 var(--cl-text-10)/1 var(--cl-font-mono); color: var(--cl-text-muted); }
+.g.s30 { color: var(--cl-text-strong); } .g.s40 { color: var(--cl-good); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cl-tile-w), 1fr)); gap: var(--cl-space-2); }
+.tstate { display: flex; flex-direction: column; gap: var(--cl-space-2); min-width: 0; }
+.tile { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; min-height: var(--cl-tile-h); padding: var(--cl-space-2) var(--cl-space-4) var(--cl-space-2) var(--cl-space-5);
+  border: 0; border-radius: var(--cl-radius-sm); background: var(--cl-tile-off); text-align: left; color: var(--cl-text-muted); font-size: var(--cl-text-12); line-height: 16px; transition: background var(--cl-fast); }
+.tile .t, .tile .a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .a { display: block; font: 500 var(--cl-text-10)/14px var(--cl-font-mono); letter-spacing: var(--cl-track-mono); color: var(--cl-text-subtle); }
+.tile .a .g { width: 10px; margin-right: var(--cl-space-2); vertical-align: top; line-height: 14px; }
+.tile::before { content: ""; position: absolute; left: 4px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 1px; background: var(--cl-unset); opacity: .6; }
+.tile.lit { background: var(--cl-tile-lit); color: var(--cl-text); }
+.tile.lit::before { background: var(--cl-credit-lit); opacity: 1; box-shadow: 0 0 var(--cl-glow-sm) color-mix(in srgb, var(--cl-credit-lit) 70%, transparent); }
+.tile.gone { background: none; } .tile.gone::before { opacity: .3; }
+.tile.rev { background: var(--cl-tile-rev); color: var(--cl-text-strong); }
+.tile.rev::before { width: 2px; height: auto; top: 4px; bottom: 4px; margin: 0; left: 3px; background: var(--cl-text-subtle); opacity: 1; }
+.tile.rev.s30::before { background: var(--cl-text-strong); box-shadow: 0 0 var(--cl-glow-sm) color-mix(in srgb, var(--cl-text-strong) 50%, transparent); }
+.tile.rev.s20 { background: var(--cl-fill); color: var(--cl-text-muted); } .tile.rev.s20::before { background: var(--cl-hatch); }
+.tile.rev.s40 { background: var(--cl-tile-found); color: var(--cl-text-subtle); } .tile.rev.s40::before { background: var(--cl-good); }
+.tile.busy { animation: busy var(--cl-busy) ease-in-out infinite; }
+@keyframes busy { 50% { background: var(--cl-fill-3); } }
+@media (hover: hover) { .tile:hover { background: var(--cl-fill-3); color: var(--cl-text-strong); } }
+.tools { display: flex; gap: var(--cl-space-4); align-items: center; flex-wrap: wrap; }
+.tools .inp { flex: 1; min-width: 140px; font-family: var(--cl-font-mono); }
+.seg .btn .n { font: 500 var(--cl-text-10)/1 var(--cl-font-mono); color: var(--cl-info); }
+.mx { border-collapse: separate; border-spacing: var(--cl-seg-gap); }
+.mx th { font: 600 var(--cl-text-10)/12px var(--cl-font-display); letter-spacing: var(--cl-track-label); text-transform: uppercase; color: var(--cl-text-muted); padding: 0 var(--cl-space-2); white-space: nowrap; }
+.mx th.r { text-align: right; }
+.mx th .sw { display: inline-block; width: 6px; height: 6px; border-radius: 1px; background: var(--cl-accent); margin-right: var(--cl-space-2); }
+.mx .axis { font: 500 var(--cl-text-10)/1 var(--cl-font-mono); letter-spacing: var(--cl-track-mono); text-transform: none; }
+.mx td { width: var(--cl-cell-w); height: var(--cl-cell-h); padding: 0; }
+.mx td button { width: 100%; height: 100%; border: 0; border-radius: var(--cl-radius-sm); background: var(--cl-future); font: 600 var(--cl-text-11)/1 var(--cl-font-mono); color: var(--cl-text-strong); text-shadow: var(--cl-halo); transition: opacity var(--cl-fast); }
+.mx td button.z { color: transparent; cursor: default; }
+.mx td.self button:not(.z) { background-image: var(--cl-hatch-over); }
+.mx.picked td button:not(.on) { opacity: .4; }
+.sheet { width: min(440px, 100%); background: var(--cl-overlay); border: 1px solid var(--cl-line-2); border-radius: var(--cl-radius-lg); padding: var(--cl-space-5) var(--cl-space-6); display: flex; flex-direction: column; gap: var(--cl-space-4); box-shadow: 0 12px 40px color-mix(in srgb, var(--cl-bg) 80%, transparent); }
+.sheet h3 { font: 600 var(--cl-text-14)/20px var(--cl-font-body); color: var(--cl-text-strong); }
+.sheet .kv { display: grid; grid-template-columns: auto 1fr; gap: var(--cl-space-2) var(--cl-space-5); margin: 0; font-size: var(--cl-text-13); }
+.sheet .kv dt { color: var(--cl-text-muted); font: 600 var(--cl-text-11)/20px var(--cl-font-display); letter-spacing: var(--cl-track-label); text-transform: uppercase; }
+.sheet .kv dd { margin: 0; display: flex; align-items: center; color: var(--cl-text-strong); min-width: 0; overflow-wrap: anywhere; }
+.sheet .acts { display: flex; gap: var(--cl-space-3); justify-content: flex-end; flex-wrap: wrap; }
+.toasts { display: flex; flex-direction: column; gap: var(--cl-space-3); max-width: 380px; }
+
 /* ---- phone mock ---- */
 .phone { width: min(390px, 100%); border: 1px solid var(--cl-line-2); border-radius: var(--cl-radius-lg); background: var(--cl-bg); overflow: hidden; display: flex; flex-direction: column; }
 .phone .scr { height: 300px; padding: var(--cl-space-5); display: flex; flex-direction: column; gap: var(--cl-space-4); overflow: hidden; }
@@ -308,8 +400,13 @@ a.chip:hover { filter: brightness(1.35); }
   .thr { font-size: var(--cl-text-11); }
   .thr th, .thr td { padding-inline: var(--cl-space-2); }
   .thr tbody th div { gap: var(--cl-space-4); font-size: var(--cl-text-10); }
+  .room { grid-template-columns: minmax(0, 1fr); gap: var(--cl-space-4); }
+  .pl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nm ends" "meter ct" "gm owes"; gap: var(--cl-space-2) var(--cl-space-4); padding: var(--cl-space-4) var(--cl-space-3); }
+  .pl .nm { grid-area: nm; } .pl .gm { grid-area: gm; } .pl .meter { grid-area: meter; } .pl .ct { grid-area: ct; }
+  .pl .stack { display: none; } .pl .owes { grid-area: owes; } .pl .ends { grid-area: ends; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(var(--cl-tile-w-sm), 1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .need.t1 { background-color: color-mix(in srgb, var(--cl-primary) 20%, transparent); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .need.t1 { background-color: color-mix(in srgb, var(--cl-primary) 20%, transparent); } .tile.busy { background: var(--cl-fill-3); } }
 </style>
 </head>
 <body>
@@ -383,7 +480,7 @@ a.chip:hover { filter: brightness(1.35); }
       <div class="box it" ><div class="lb">Dragging · ghost · drop line · drop-into</div>
         <div class="dl"><div class="ghosted">Item being dragged</div><div class="ghost">Ghost</div><div class="dropline">Drop line above</div><div class="dropinto">Drop into</div></div>
         <span class="cp">30% · --cl-panel-3 + --cl-info edge · --cl-info</span></div>
-      <div class="box it"><div class="lb">Error</div><div class="toast">Could not save: the file changed on disk.</div><span class="cp">--cl-attention-surface, --cl-attention edge</span></div>
+      <div class="box it"><div class="lb">Error</div><div class="toast bad">Could not save: the file changed on disk.</div><span class="cp">--cl-attention-surface, --cl-attention edge</span></div>
     </div>
   </div></section>
 
@@ -428,6 +525,73 @@ a.chip:hover { filter: brightness(1.35); }
         <div class="paper" id="rows"></div><span class="cp">hairlines between rows, no panel · done = green mark + muted text</span></div>
       <div class="it" style="grid-column: 1 / -1"><div class="lb">Flat paragraph block · content is paper</div>
         <div class="prose"><h3>Project note</h3><p>Things you read sit flat on the page, separated by hairlines. A paragraph never gets a panel around it, and the type stays body 14 on a 20px line.</p><p>A second paragraph shows the rhythm between blocks: one 8px step, nothing decorative.</p><small>Notes use body 13 in --cl-text-subtle.</small></div></div>
+    </div>
+  </div></section>
+
+  <!-- ===================== DATA ===================== -->
+  <section class="pn" data-accent="cyan"><h2 class="hd">Data<span class="cp">no new hues · no circles · the Archipelago tracker's room</span></h2><div class="bd">
+    <div class="box it"><div class="lb">Stat · segmented bar · facts</div>
+      <div class="room" id="dx-room"></div>
+      <span class="cp">one segment per player, as wide as their share of the room, filled to their checks · hover names it</span></div>
+    <div class="box it"><div class="lb">Roster rows · players take accents in slot order</div>
+      <div class="roster" id="dx-roster"></div>
+      <div class="legend" id="dx-ordleg"></div>
+      <span class="cp">name · game · meter (percent, same length for all) · count · items by importance · ↑ holds for others ↓ waiting on · age · goal · slot order, never re-sorted live · on a phone the item stack moves into the sheet</span></div>
+    <div class="cols">
+      <div class="box it"><div class="lb">Meter · --cl-meter-h</div>
+        <div id="dx-meters" style="display:flex;flex-direction:column;gap:var(--cl-space-4);width:100%"></div>
+        <span class="cp">cyan while counting · green only at 100% or the goal · nothing to count = future track</span></div>
+      <div class="box it"><div class="lb">Ordinal stack · --cl-ord-1..3, --cl-hatch</div>
+        <div class="stack" id="dx-stack"></div><div class="legend" id="dx-ordleg2"></div>
+        <span class="cp">importance is lightness, never a hue · set aside is hatched</span></div>
+      <div class="box it"><div class="lb">Sequential ramp · --cl-seq-1..5</div>
+        <div class="ramp" id="dx-ramp"></div>
+        <span class="cp">five steps of cyan over --cl-fill · zero is --cl-future, no number · the biggest count is step 5</span></div>
+      <div class="box it"><div class="lb">Age chip</div>
+        <div class="demo"><span class="chip sm live" data-tip="Last check 30 Nov, 08:12">3m</span><span class="chip sm" data-tip="Last check 29 Nov, 21:40">11h</span><span class="chip sm stale" data-tip="Last check 28 Nov, 23:00">1d</span></div>
+        <span class="cp">live while recent · wobble once stale · never red: idle isn't broken · the app sets both thresholds</span></div>
+      <div class="box it"><div class="lb">Owe chips</div>
+        <div class="demo"><span class="chip sm">↑3</span><span class="chip sm">↓2</span><span class="chip sm zero">↑0</span></div>
+        <span class="cp">holds N for others · waiting on N · zero stays, muted, so rows line up</span></div>
+      <div class="box it"><div class="lb">Credit row · --cl-credit</div>
+        <div class="credit" id="dx-credit3"></div><div class="credit" id="dx-credit0"></div>
+        <span class="cp">each lit square is one you can spend now (earned: glows) · the last fills toward the next · not pips</span></div>
+      <div class="box it"><div class="lb">Status glyphs · shape + brightness</div>
+        <div class="legend" id="dx-glyphs" style="font-size:var(--cl-text-11)"></div>
+        <span class="cp">only found takes a colour · no "important" hue</span></div>
+      <div class="box it"><div class="lb">Players as accents · 7, then slate</div>
+        <div class="demo" id="dx-acc" style="gap:var(--cl-space-5)"></div>
+        <span class="cp">never cycle: two players in one hue read as one · past seven the name carries it</span></div>
+    </div>
+    <div class="box it"><div class="lb">Tile board · states</div>
+      <div class="tiles" id="dx-states"></div>
+      <span class="cp">named tiles, not bare marks: picking one needs the name · when one is affordable all hidden tiles light together</span></div>
+    <div class="box it"><div class="lb">Tile board · in place</div>
+      <div class="credit" id="dx-credit-b"></div>
+      <div class="tools"><input class="inp" placeholder="filter" aria-label="Filter"><div class="seg"><button class="btn" aria-pressed="true">All</button><button class="btn" aria-pressed="false">Revealed <span class="n">5</span></button><button class="btn" aria-pressed="false">Hidden <span class="n">422</span></button></div></div>
+      <div class="tiles" id="dx-board"></div>
+      <button class="btn" style="width:100%">187 more</button>
+      <span class="cp">a tap opens the sheet · a long board shows its first rows and a more button</span></div>
+    <div class="cols w2">
+      <div class="box it"><div class="lb">Matrix · finder rows x receiver columns</div>
+        <div class="demo" id="dx-mx"></div><div class="legend" id="dx-mxleg"></div>
+        <span class="cp">cells on the ramp, number on a halo · zero draws nothing · the diagonal (own world) hatched</span></div>
+      <div class="box it"><div class="lb">Matrix · a cell picked</div>
+        <div class="demo"><span class="chip">bdon-sts → Will ✕</span></div>
+        <div class="demo" id="dx-mx2"></div>
+        <span class="cp">the rest drops to 40% · the chip names the pick and clears it · no outline: boxes are fills</span></div>
+      <div class="box it"><div class="lb">Bottom sheet · buy</div>
+        <div class="sheet"><h3>Defect Act 2 Campfire 2</h3><dl class="kv"><dt>Asks</dt><dd>What's at Defect Act 2 Campfire 2?</dd><dt>Cost</dt><dd class="mono">43 of 147 pts</dd></dl><div class="acts"><button class="btn">Cancel</button><button class="btn primary">Buy · 43</button></div></div>
+        <span class="cp">pinned bottom centre in an app · one primary, naming the cost</span></div>
+      <div class="box it"><div class="lb">Bottom sheet · details</div>
+        <div class="sheet"><h3>Second Floor Key</h3><dl class="kv"><dt>Where</dt><dd>Silent Reached Floor 41</dd><dt>Holds it</dt><dd><span class="sq7" data-accent="teal">bdon-sts</span></dd><dt>For</dt><dd><span class="sq7" data-accent="blue">qrayxSM64</span></dd><dt>Status</dt><dd><span class="g s30">▲</span>Priority</dd></dl><div class="acts"><div class="seg"><button class="btn" aria-pressed="true">Priority</button><button class="btn" aria-pressed="false">None</button><button class="btn" aria-pressed="false">Avoid</button></div><button class="btn">Close</button></div></div>
+        <span class="cp">keys as small caps labels · values strong · a choice is a segmented control</span></div>
+      <div class="box it"><div class="lb">Toasts · news, done, error</div>
+        <div class="toasts"><div class="toast">Swarm Host: priority</div><div class="toast good">Second Floor Key revealed</div><div class="toast bad">No answer from the server</div></div>
+        <span class="cp">top right · at most three · the same text twice is one toast</span></div>
+      <div class="box it"><div class="lb">Legend rule</div>
+        <div class="legend" id="dx-leg"></div>
+        <span class="cp">label in place first (a tooltip, an axis, a number) · a legend only for what nothing labels where it sits · one row under the chart, never boxed</span></div>
     </div>
   </div></section>
 
@@ -632,6 +796,55 @@ const tip = $("#tip"), showTip = (t, x, y) => { tip.textContent = t.dataset.tip;
 document.addEventListener("pointermove", (e) => { const t = e.target.closest("[data-tip]"); if (t) showTip(t, e.clientX, e.clientY); else tip.classList.remove("on"); });
 document.addEventListener("focusin", (e) => { const t = e.target.closest("[data-tip]"); if (t && e.target.matches(":focus-visible")) { const r = t.getBoundingClientRect(); showTip(t, r.left, r.bottom); } });
 document.addEventListener("focusout", () => tip.classList.remove("on"));
+/* ---- data ---- */
+{
+  const P = [["bdon-sts","Slay the Spire",147,434,"teal",{1:80,2:34,0:64},[9,0],"11h",""],
+             ["qrayxJ","Jigsaw",77,184,"cyan",{1:71},[2,2],"3m","live"],
+             ["qrayxSM64","Super Mario 64",38,164,"blue",{1:57,0:5},[1,3],"12h",""],
+             ["Will","Starcraft 2",122,169,"violet",{1:40,2:33,4:6},[0,7],"1d","stale"]];
+  const pct = (d, t) => Math.round(100 * d / t);
+  const done = P.reduce((a, p) => a + p[2], 0), all = P.reduce((a, p) => a + p[3], 0);
+  put("#dx-room", `<div class="stat"><span class="v">${done}</span><span class="of">/ ${all}</span><span class="pc">${pct(done, all)}%</span></div>
+    <div class="segbar">${P.map((p) => `<div data-accent="${p[4]}" style="flex:${p[3]} 1 0" data-tip="${p[0]}: ${p[2]} / ${p[3]}"><i style="width:${pct(p[2], p[3])}%"></i></div>`).join("")}</div>
+    <div class="facts"><div class="fact"><span class="lb">Goals</span><span class="sqs">${P.map(() => `<i class="mk"></i>`).join("")}</span></div><div class="fact"><span class="lb">Open hints</span><span class="v">14</span></div><div class="fact"><span class="lb">Cost</span><span class="v">10%</span></div></div>`);
+  const ORD = [[1, "o1", "progression"], [2, "o2", "useful"], [0, "o3", "filler"], [4, "o4", "trap"]];
+  const stack = (r) => `<div class="stack">${ORD.map(([k, c]) => r[k] ? `<i class="${c}" style="flex:${r[k]} 1 0"></i>` : "").join("")}</div>`;
+  const ordleg = ORD.map(([, c, n]) => `<span><i class="${c}"></i>${n}</span>`).join("");
+  put("#dx-roster", P.map((p, i) => `<div class="pl${i === 0 ? " sel" : ""}" data-accent="${p[4]}"><span class="nm"><span>${p[0]}</span></span><span class="gm">${p[1]}</span>
+    <div class="meter"><i style="width:${pct(p[2], p[3])}%"></i></div><span class="ct"><b>${p[2]}</b> / ${p[3]}</span>${stack(p[5])}
+    <span class="owes"><span class="chip sm${p[6][0] ? "" : " zero"}">↑${p[6][0]}</span><span class="chip sm${p[6][1] ? "" : " zero"}">↓${p[6][1]}</span></span>
+    <span class="ends"><span class="chip sm ${p[8]}">${p[7]}</span><i class="st unset" data-tip="Playing"></i></span></div>`).join(""));
+  put("#dx-ordleg", ordleg); put("#dx-ordleg2", ordleg);
+  put("#dx-stack", ORD.map(([, c], i) => `<i class="${c}" style="flex:${[40, 25, 30, 5][i]} 1 0"></i>`).join(""));
+  put("#dx-meters", [[0, 120, "none", "nothing yet"], [38, 164, "", ""], [122, 169, "", ""], [184, 184, "done", ""]].map(([d, t, c]) =>
+    `<div class="mrow"><div class="meter ${c}">${c === "none" ? "" : `<i style="width:${pct(d, t)}%"></i>`}</div><span class="ct"><b>${d}</b> / ${t}</span></div>`).join(""));
+  put("#dx-ramp", `<div><i style="background:var(--cl-future)"></i><span class="cp">0</span></div>` + [1, 2, 3, 4, 5].map((n) => `<div><i style="background:var(--cl-seq-${n})"></i><span class="cp">${n}</span></div>`).join(""));
+  const credit = (n, f, txt) => `<span class="lb">Can buy</span><span class="sq">${"<i></i>".repeat(n)}<i class="next"><b style="height:${f}%"></b></i></span><span class="cp">${txt}</span>`;
+  put("#dx-credit3", credit(3, 42, "3 · 147/43 pts · 25 to next"));
+  put("#dx-credit0", credit(0, 70, "0 · 30/43 pts · 13 to next"));
+  put("#dx-credit-b", credit(3, 42, "3 · 147/43 pts · 25 to next"));
+  const GL = [[40, "✓", "found"], [30, "▲", "priority"], [10, "–", "no priority"], [20, "✕", "avoid"], [0, "·", "unspecified"]];
+  put("#dx-glyphs", GL.map(([s, g, n]) => `<span><span class="g s${s}">${g}</span>${n}</span>`).join(""));
+  put("#dx-acc", ["teal", "cyan", "blue", "violet", "magenta", "gold", "slate", "slate"].map((a, i) => `<span class="sq7" data-accent="${a}">P${i + 1}</span>`).join(""));
+  const tile = (cls, name, ans, s) => `<button class="tile ${cls}${s != null ? " s" + s : ""}"><span class="t">${name}</span>${ans ? `<span class="a">${s != null ? `<span class="g s${s}">${GL.find((x) => x[0] === s)[1]}</span>` : ""}${ans}</span>` : ""}</button>`;
+  const ST = [["", "Defect Card Reward 8", "", null, "hidden"], ["lit", "Defect Card Reward 8", "", null, "lit · affordable"],
+    ["rev", "Defect Shop Slot 7", "Silent Shop Potion Slot → bdon-sts", 0, "revealed"], ["rev", "Silent Reached Floor 41", "Second Floor Key → qrayxSM64", 30, "revealed · priority"],
+    ["rev", "Watcher Shop Slot 4", "1 Puzzle Piece → qrayxJ", 20, "revealed · avoid"], ["rev", "Defect Shop Slot 6", "Soronan Acid → Will", 40, "revealed · found"],
+    ["gone", "Champ Sapphire Key", "", null, "gone · not in this world"], ["lit busy", "Defect Boss Relic 2", "", null, "busy · asking"]];
+  put("#dx-states", ST.map(([c, n, a, s, l]) => `<div class="tstate">${tile(c, n, a, s)}<span class="cp">${l}</span></div>`).join(""));
+  const B = [["rev", "Silent Reached Floor 41", "Second Floor Key → qrayxSM64", 30], ["rev", "Watcher Shop Slot 9", "Swarm Host → Will", 30], ["rev", "Defect Act 2 Campfire 1", "Immobilization Wave → Will", 0],
+    ["rev", "Defect Shop Slot 6", "Soronan Acid (Guardian) → Will", 40], ["rev", "Watcher Ruby Key", "Power Star → qrayxSM64", 10]]
+    .concat(["Defect Act 2 Campfire 2", "Defect Act 3 Campfire 1", "Defect Act 3 Campfire 2", "Defect Boss Gold 2", "Defect Boss Relic 2", "Defect Card Reward 10", "Defect Card Reward 11", "Defect Card Reward 12", "Defect Card Reward 13", "Defect Emerald Key", "Defect One Gold"].map((n) => ["lit", n, "", null]))
+    .concat([["gone", "Champ Sapphire Key", "", null]]);
+  put("#dx-board", B.map(([c, n, a, s]) => tile(c, n, a, s)).join(""));
+  const MN = [["bdon-sts", "teal"], ["qrayxJ", "cyan"], ["qrayxSM64", "blue"], ["Will", "violet"]];
+  const M = [[1, 2, 3, 4], [0, 0, 0, 2], [0, 0, 1, 1], [0, 0, 0, 0]], max = 4;
+  const mx = (pick) => `<table class="mx${pick ? " picked" : ""}"><tr><th class="axis">in ↓ for →</th>${MN.map(([n, a]) => `<th data-accent="${a}"><span class="sw"></span>${n.slice(0, 6)}</th>`).join("")}</tr>
+    ${M.map((r, i) => `<tr><th class="r" data-accent="${MN[i][1]}"><span class="sw"></span>${MN[i][0]}</th>${r.map((n, j) => `<td class="${i === j ? "self" : ""}"><button class="${n ? "" : "z"}${pick && i === pick[0] && j === pick[1] ? " on" : ""}" style="${n ? `background-color:var(--cl-seq-${Math.ceil(5 * n / max)})` : ""}"${n ? ` data-tip="${MN[i][0]} holds ${n} for ${MN[j][0]}"` : " tabindex=\"-1\""}>${n || ""}</button></td>`).join("")}</tr>`).join("")}</table>`;
+  put("#dx-mx", mx()); put("#dx-mx2", mx([0, 3]));
+  put("#dx-mxleg", `<span><i style="background:var(--cl-future)"></i>0</span>` + [1, 2, 3, 4, 5].map((n) => `<span><i style="background:var(--cl-seq-${n})"></i>${n === 5 ? "most" : ""}</span>`).join("") + `<span><i style="background:var(--cl-fill-3) var(--cl-hatch-over)"></i>own world</span>`);
+  put("#dx-leg", ordleg + `<span><span class="g s30">▲</span>priority</span>`);
+}
 </script>
 </body>
 </html>

@@ -104,6 +104,44 @@
   --cl-agent-work: var(--cl-accent-violet);  /* the work login */
   --cl-agent-wash: 6%;                       /* an agent's turn is washed half as much as Bdon's (--cl-you, 12%) */
 
+  /* ---------- data: meters, bars, boards, matrices (DESIGN.md, Data) ----------
+     No new hues: progress is --cl-info until done (--cl-good), identity is an accent, importance is a neutral
+     lightness ramp, a count is one cyan ramp. */
+  --cl-meter-h: 6px;                         /* a meter, an ordinal stack */
+  --cl-bar-h: 14px;                          /* a segmented bar (the room's part-of-whole) */
+  --cl-seg-gap: 2px;                         /* between segments of a bar, cells of a matrix */
+  --cl-meter-track: var(--cl-fill-2);        /* the unfilled part */
+  --cl-meter-fill: var(--cl-info);           /* progress: a count, not yet done */
+  --cl-meter-done: var(--cl-good);           /* 100%, or the goal reached */
+  /* importance, brightest first (an item's flags: progression, useful, filler). Ordinal, so lightness only */
+  --cl-ord-1: var(--cl-text-strong);
+  --cl-ord-2: var(--cl-text-subtle);
+  --cl-ord-3: var(--cl-fill-3);
+  /* set aside: counted, but not wanted or not owed (a trap, an avoided hint, a player's own world) */
+  --cl-hatch: repeating-linear-gradient(135deg, var(--cl-text-muted) 0 2px, transparent 2px 4px);
+  --cl-hatch-over: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--cl-bg) 35%, transparent) 3px 5px); /* the same, over a fill */
+  /* a count on a sequential ramp: five steps of --cl-info over --cl-fill; zero is --cl-future and draws no number */
+  --cl-seq-1: color-mix(in srgb, var(--cl-info) 18%, var(--cl-fill));
+  --cl-seq-2: color-mix(in srgb, var(--cl-info) 35%, var(--cl-fill));
+  --cl-seq-3: color-mix(in srgb, var(--cl-info) 53%, var(--cl-fill));
+  --cl-seq-4: color-mix(in srgb, var(--cl-info) 70%, var(--cl-fill));
+  --cl-seq-5: color-mix(in srgb, var(--cl-info) 88%, var(--cl-fill));
+  --cl-cell-w: 40px;                         /* a matrix cell */
+  --cl-cell-h: 30px;
+  /* credits: earned units you can spend now (hints affordable). Not pips: pips mean a third of a tier */
+  --cl-credit: 12px;
+  --cl-credit-lit: var(--cl-info);
+  --cl-credit-next: color-mix(in srgb, var(--cl-info) 45%, transparent); /* the partial fill toward the next one */
+  /* a tile board: one named tile per thing you could reveal */
+  --cl-tile-h: 38px;                         /* min height: name, plus the answer once revealed */
+  --cl-tile-w: 170px;                        /* min width in the auto-fill grid (140px on a phone) */
+  --cl-tile-w-sm: 140px;
+  --cl-tile-off: var(--cl-future);           /* hidden, can't afford it */
+  --cl-tile-lit: var(--cl-fill-2);           /* hidden, affordable now: every one lights together */
+  --cl-tile-rev: var(--cl-fill-3);           /* revealed */
+  --cl-tile-found: color-mix(in srgb, var(--cl-good) 9%, var(--cl-fill)); /* revealed and found */
+  --cl-busy: 1s;                             /* one pulse while waiting on a server's answer */
+
   /* ---------- shape: rounded squares, never circles ---------- */
   --cl-radius-sm: 2px;                       /* marks, chips, pips, swatches, status squares */
   --cl-radius-lg: 4px;                       /* panels, buttons, inputs, tooltips, popovers */
