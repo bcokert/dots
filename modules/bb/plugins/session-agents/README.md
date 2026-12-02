@@ -5,11 +5,14 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
 
 ## What the marks mean
 
-- **Agent icon:** one per kind of agent. HUD ring = Claire (a machine matching `claireMachines`), solid terminal =
-  Personal Claude (a Host agent: runs directly on a computer, name matching `hostMachines`), solid laptop = Vidyard Claude
-  (a Host agent on a work machine, matching `workMachines`), briefcase = Claude Vidyard Pod (a work-login pod), house =
-  the retired personal pod. Old and new machine names both match ("Claude Vidyard Host" and "Vidyard Claude" are the same
-  laptop). A crown or branch arrow on it marks a lead running a team, or a worker.
+- **Agent icons:** a cluster per agent: a big agent icon, a small runtime icon at its top right (Claude's asterisk, Muse's
+  sparkle: every agent has one) and, for a Host agent only, a small terminal at its bottom right. No terminal means a pod.
+  Agent icons: HUD ring = Claire, video frame = Vidyard and Vidyard Clarity (only the terminal tells them apart), gem =
+  Personal (the Clarity host), magnifier = MuseBouche, house = the retired Claude Personal Pod (no badges). The list shows
+  icons only; the top-bar chip and its details card add the agent's name. The machine's name picks the agent, new and old
+  names both ("Vidyard" and "Claude Vidyard Host", "Vidyard Clarity" and "Claude Vidyard Pod", "Claire" and "Claire
+  Personal Pod", ...); the `agentNames` setting adds more ("Machine name=agent id"). No crown or branch mark: a lead is
+  the row with children under it, and a child is the one with the ↳.
 - **Groups:** inside a project, sessions sit under a small label with a coloured bar. Each group shows once, as one
   block: Health first, then the others by their first session's start (oldest first), then everything ungrouped.
   Inside a block rows keep bb's order. Every group gets its label, even with one session. Names match loosely (case,
@@ -37,14 +40,16 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
   still holds `doing::` todo claims: it stopped and is parked, not abandoned (it is not "waiting on Bdon"; that is the next mark). Hover: the claimed todos, up to five.
   Claims come from the todo app's API (`/api/claims`), polled every 60 s; with no Access token configured there are no marks.
 - **Needs you:** a session an agent started that is now waiting on Bdon himself (he steers it through its spawner, so the
-  list has to say it is waiting on him). The row stays where it is, nested under its spawner. No left bar (that reads
-  as "selected"): his person icon (primary, glowing) where the priority icon goes, the title in strong weight 500, and a
-  second line "Needs you · <reason>" so a phone needn't hover. Every 3s the row's background eases up to a light primary
-  wash and back, the icon's glow in step; on the current session it pulses up from the selected tint, so selection stays
-  visible. Off under reduced motion. Set with `--priority needs-bdon [--tier 1|2] --reason "<what>"`.
-  - **Two tiers.** Tier 2 (default, "when I get to it"): the pulse above, no notification. Tier 1 ("get my attention
-    now"): a 1.5s cycle peaking at a 28% wash, a solid (not outlined) person with a bigger glow, and the second line
-    reads "▲ Needs you now". Under reduced motion neither pulses; tier 1 holds a steady 20% wash so it still reads stronger.
+  list has to say it is waiting on him). The row stays where it is, nested under its spawner, with its normal background
+  (the selected one when current), steady. No left bar (that reads as "selected"): his person icon (primary, glowing)
+  where the priority icon goes, the title in strong weight 500, and a second line "Needs you · <reason>" so a phone
+  needn't hover. Only the words "Needs you" animate: blue, flashing towards white with a whitish glow, the person icon
+  in step. Readable at both ends, on a normal and a selected row. Off under reduced motion. Set with
+  `--priority needs-bdon [--tier 1|2] --reason "<what>"`.
+  - **Two tiers.** Tier 2 (default, "when I get to it"): a slow 3s ease between blue and white, no notification. Tier 1
+    ("get my attention now"): a 2s cycle, normal blue for most of it, then a very fast flash to white (on in 120ms, back
+    in 280ms), a solid (not outlined) person, and the second line reads "▲ Needs you now". Under reduced motion nothing
+    moves; tier 1 keeps a steady glow around the words so it still reads stronger.
   - **One push notification, tier 1 only**, goes out on the change into needs-bdon at tier 1 or when a tier 2 mark is raised to
     tier 1 (not on a re-tag, never for tier 2): title
     "<session title>: needs you", body the reason, opening that session. The plugin SDK has no notification call, so
@@ -60,7 +65,7 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
 - **Subagents:** a pip per subagent of the latest turn, and a dim row per running one, with a small nested-square mark
   (9px, smaller than the agent icon; the cog means an app).
 - Header reads "Sessions" (there is one bb server, so no server label in the list or the top bar), projects stay
-  most-recently-used, and a session's top bar starts with the agent icon and project. The `label` setting, if set,
+  most-recently-used, and a session's top bar starts with the agent's icons and name, then the project. The `label` setting, if set,
   shows only as "Domain" in the card the top-bar chip opens.
 
 ## Where tags come from

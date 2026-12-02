@@ -71,14 +71,20 @@ h1, h2, h3, p { margin: 0; }
 .chip.lead, .chip.worker { color: var(--cl-text); }
 .chip.problem { color: var(--cl-attention); background: color-mix(in srgb, var(--cl-attention) 16%, transparent); }
 a.chip:hover { filter: brightness(1.35); }
-.wi { display: inline-block; flex: none; width: 14px; height: 14px; background-color: var(--cl-agent); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.wi { --wi: 14px; display: inline-block; flex: none; width: var(--wi); height: var(--wi); background-color: var(--cl-agent); -webkit-mask: var(--wi-icon) center / contain no-repeat; mask: var(--wi-icon) center / contain no-repeat; }
+/* an agent is a cluster (data-cl): the agent icon, its runtime at the top right (data-rt), a terminal at the bottom right for a Host agent (data-host); no terminal = a pod */
+.wi[data-cl] { width: calc(var(--wi) * 1.4); height: calc(var(--wi) * 1.14);
+  -webkit-mask-image: var(--wi-icon), var(--wi-rt, none), var(--wi-host, none); mask-image: var(--wi-icon), var(--wi-rt, none), var(--wi-host, none);
+  -webkit-mask-size: var(--wi) var(--wi), calc(var(--wi) * .52) calc(var(--wi) * .52), calc(var(--wi) * .52) calc(var(--wi) * .52);
+  mask-size: var(--wi) var(--wi), calc(var(--wi) * .52) calc(var(--wi) * .52), calc(var(--wi) * .52) calc(var(--wi) * .52);
+  -webkit-mask-position: 0 50%, 100% 0, 100% 100%; mask-position: 0 50%, 100% 0, 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .chip.live .wi { background-color: var(--cl-live); }
 /* a live mark where no chip fits (a card's row): the icon alone, lit and glowing, never a filled box */
-.wmk { display: inline-flex; flex: none; filter: drop-shadow(0 0 3px var(--cl-live)); } .wmk .wi { width: 11px; height: 11px; background-color: var(--cl-live); }
+.wmk { display: inline-flex; flex: none; filter: drop-shadow(0 0 3px var(--cl-live)); } .wmk .wi { --wi: 11px; background-color: var(--cl-live); }
 .chip.problem .wi { background-color: currentColor; }
-.chip .wi { width: 12px; height: 12px; }
+.chip .wi { --wi: 12px; }
 /* a subagent: part of its lead's work, so smaller and dimmer than any agent icon */
-.wi[data-i="subagent"], .chip .wi[data-i="subagent"] { width: 9px; height: 9px; opacity: .85; }
+.wi[data-i="subagent"], .chip .wi[data-i="subagent"] { --wi: 9px; opacity: .85; }
 
 /* ---- buttons, segmented, inputs ---- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--cl-space-3); height: 30px; padding: 0 var(--cl-space-5); border: 0; background: var(--cl-fill-2); font: 600 var(--cl-text-11)/1 var(--cl-font-display); letter-spacing: var(--cl-track-display); text-transform: uppercase; color: var(--cl-text-subtle); white-space: nowrap; transition: background var(--cl-fast), color var(--cl-fast); }
@@ -195,19 +201,23 @@ a.chip:hover { filter: brightness(1.35); }
 .shapes { display: flex; gap: var(--cl-space-6); flex-wrap: wrap; align-items: flex-end; }
 .shapes > div { display: flex; flex-direction: column; align-items: flex-start; gap: var(--cl-space-3); }
 .goal { position: relative; display: flex; align-items: center; gap: var(--cl-space-6); padding: var(--cl-space-5) var(--cl-space-6) var(--cl-space-5) var(--cl-space-7); border: 1px solid var(--cl-line); border-radius: var(--cl-radius-lg); background: linear-gradient(180deg, color-mix(in srgb, var(--cl-accent) 5%, var(--cl-panel-2)), var(--cl-panel) 70%); }
-.need { --lo: transparent; --hi: color-mix(in srgb, var(--cl-primary) 16%, transparent); position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 44px; padding: var(--cl-space-3) var(--cl-space-5) var(--cl-space-3) var(--cl-space-6); animation: sa-wait 3s ease-in-out infinite; }
-.need.sel { --lo: var(--cl-selected); --hi: color-mix(in srgb, var(--cl-primary) 30%, transparent); }
-.need.t1.sel { --hi: color-mix(in srgb, var(--cl-primary) 42%, transparent); }
+.need { --blue: var(--cl-primary); --white: var(--cl-text-strong);
+  --glow: 0 0 5px color-mix(in srgb, var(--white) 40%, transparent), 0 0 12px color-mix(in srgb, var(--white) 28%, transparent);
+  --glow1: 0 0 4px color-mix(in srgb, var(--white) 50%, transparent), 0 0 12px color-mix(in srgb, var(--white) 35%, transparent), 0 0 20px color-mix(in srgb, var(--blue) 60%, transparent);
+  position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 44px; padding: var(--cl-space-3) var(--cl-space-5) var(--cl-space-3) var(--cl-space-6); }
+.need.sel { background-color: var(--cl-selected); }
 .need .tl { display: flex; align-items: center; gap: var(--cl-space-3); color: var(--cl-text-strong); font-weight: 500; }
-.need .tl .wi { width: 14px; height: 14px; background-color: var(--cl-primary); animation: sa-me 3s ease-in-out infinite; }
+.need .tl .wi { width: 14px; height: 14px; background-color: var(--blue); animation: sa-me 3s ease-in-out infinite; }
 .need .ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cl-text-12); line-height: 16px; color: var(--cl-text-subtle); }
-.need .ask b { font-weight: 500; color: var(--cl-primary); }
+.need .ask b { font-weight: 500; color: var(--blue); animation: sa-ask 3s ease-in-out infinite; }
 .need .ask i { font: 700 var(--cl-text-10)/1 var(--cl-font-mono); font-style: normal; margin-right: var(--cl-space-2); color: var(--cl-text-strong); }
-.need.t1 { --hi: color-mix(in srgb, var(--cl-primary) 28%, transparent); animation-duration: 1.5s; }
-.need.t1 .tl .wi { animation-name: sa-me1; animation-duration: 1.5s; }
-@keyframes sa-me1 { 0%, 100% { filter: drop-shadow(0 0 6px var(--cl-primary)); } 50% { filter: drop-shadow(0 0 10px var(--cl-primary)); } }
-@keyframes sa-wait { 0%, 100% { background-color: var(--lo); } 50% { background-color: var(--hi); } }
-@keyframes sa-me { 0%, 100% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--cl-primary) 50%, transparent)); } 50% { filter: drop-shadow(0 0 6px var(--cl-primary)); } }
+/* tier 1: a 2s cycle, normal until a very fast flash to white (on in 120ms, back in 280ms) */
+.need.t1 .ask b { font-weight: 600; animation: sa-ask1 2s linear infinite; }
+.need.t1 .tl .wi { animation: sa-me1 2s linear infinite; }
+@keyframes sa-ask { 0%, 100% { color: var(--blue); text-shadow: 0 0 0 transparent; } 50% { color: var(--white); text-shadow: var(--glow); } }
+@keyframes sa-ask1 { 0% { color: var(--blue); text-shadow: 0 0 0 transparent; animation-timing-function: ease-out; } 6% { color: var(--white); text-shadow: var(--glow1); animation-timing-function: ease-out; } 20%, 100% { color: var(--blue); text-shadow: 0 0 0 transparent; } }
+@keyframes sa-me { 0%, 100% { background-color: var(--blue); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--blue) 60%, transparent)); } 50% { background-color: var(--white); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--white) 80%, transparent)); } }
+@keyframes sa-me1 { 0% { background-color: var(--blue); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--blue) 60%, transparent)); animation-timing-function: ease-out; } 6% { background-color: var(--white); filter: drop-shadow(0 0 8px var(--white)); animation-timing-function: ease-out; } 20%, 100% { background-color: var(--blue); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--blue) 60%, transparent)); } }
 .goal::after { content: ""; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 2px; background: var(--cl-accent); border-radius: var(--cl-radius-sm); }
 .goal .t { font: 600 var(--cl-text-16)/22px var(--cl-font-display); letter-spacing: var(--cl-track-display); text-transform: uppercase; color: var(--cl-accent); }
 
@@ -420,7 +430,7 @@ a.chip:hover { filter: brightness(1.35); }
 /* phone sizes for taps: on a phone, and inside the phone mocks */
 @media (max-width: 767px) { .mx { width: 100%; } .mx td { width: auto; height: var(--cl-target-sm); } .sheet .btn { height: var(--cl-target-sm); } }
 .phone .mx { width: 100%; } .phone .mx td { width: auto; height: var(--cl-target-sm); } .phone .sheet .btn { height: var(--cl-target-sm); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .need.t1 { background-color: color-mix(in srgb, var(--cl-primary) 20%, transparent); } .need.t1.sel { background-color: color-mix(in srgb, var(--cl-primary) 32%, transparent); } .tile.busy { background: var(--cl-fill-3); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .need.t1 .ask b { text-shadow: 0 0 8px color-mix(in srgb, var(--cl-primary) 85%, transparent); } .need.t1 .tl .wi { filter: drop-shadow(0 0 6px var(--cl-primary)); } .tile.busy { background: var(--cl-fill-3); } }
 </style>
 </head>
 <body>
@@ -457,11 +467,11 @@ a.chip:hover { filter: brightness(1.35); }
         <div class="pn" data-accent="violet"><div class="hd">Panel heading</div><div class="bd"><span class="cp">1px --cl-line edge · accent 5% into --cl-panel-2 down to --cl-panel</span></div></div></div>
       <div class="sec"><div class="lb">Goal row · bar down the left edge</div>
         <div class="goal" data-accent="gold"><span class="t">Goal name</span><span class="cp">row of boxes and marks</span></div></div>
-      <div class="sec"><div class="lb">Needs-you rows · a session waiting on Bdon: no left bar; tier 2 pulses every 3s, tier 1 every 1.5s, solid person and ▲</div>
+      <div class="sec"><div class="lb">Needs-you rows · a session waiting on Bdon: no left bar, steady background; only "Needs you" flashes blue to white (tier 2 every 3s, eased; tier 1 every 2s, a very fast flash), tier 1 has a solid person and ▲</div>
         <div class="need"><span class="tl"><span>Provision pods for Claire</span><i class="wi" data-i="person"></i></span><span class="ask"><b>Needs you</b> · run provision.sh pods</span></div>
         <div class="need t1" style="margin-top:var(--cl-space-4)"><span class="tl"><span>Pods are down</span><i class="wi" data-i="person-solid"></i></span><span class="ask"><i>▲</i><b>Needs you now</b> · approve the restart</span></div>
         <div class="need t1 sel" style="margin-top:var(--cl-space-4)"><span class="tl"><span>Pods are down (current session)</span><i class="wi" data-i="person-solid"></i></span><span class="ask"><i>▲</i><b>Needs you now</b> · approve the restart</span></div>
-        <span class="cp">the selected row pulses up from its own tint, so selection stays visible</span></div>
+        <span class="cp">the selected row keeps its steady selected tint; the words stay readable at both ends</span></div>
     </div>
   </div></section>
 
@@ -491,7 +501,7 @@ a.chip:hover { filter: brightness(1.35); }
       <div class="box it"><div class="lb">Hover</div><div class="demo"><button class="btn">Rest</button><button class="btn is-hover">Hover</button></div><span class="cp">--cl-fill-2 to --cl-fill-3</span></div>
       <div class="box it"><div class="lb">Focus</div><div class="demo"><button class="btn is-focus">Focused</button></div><span class="cp">2px --cl-focus, offset 2, keyboard only</span></div>
       <div class="box it"><div class="lb">Disabled</div><div class="demo"><button class="btn" disabled>Disabled</button></div><span class="cp">35% opacity, no pointer</span></div>
-      <div class="box it"><div class="lb">Live</div><div class="demo"><span class="chip live"><i class="wi" data-i="briefcase"></i>4m</span><span class="chip"><i class="wi" data-i="briefcase"></i>4m</span><span class="wmk"><i class="wi" data-i="briefcase"></i></span><span class="wmk"><i class="wi" data-i="unk"></i></span></div><span class="cp">chip tinted and glowing --cl-live, vs idle · a mark alone: the icon lit, never a box · ? = unknown agent</span></div>
+      <div class="box it"><div class="lb">Live</div><div class="demo"><span class="chip live"><i class="wi" data-i="video" data-cl data-rt="claude"></i>4m</span><span class="chip"><i class="wi" data-i="video" data-cl data-rt="claude"></i>4m</span><span class="wmk"><i class="wi" data-i="video" data-cl data-rt="claude"></i></span><span class="wmk"><i class="wi" data-i="unk"></i></span></div><span class="cp">chip tinted and glowing --cl-live, vs idle · a mark alone: the icon lit, never a box · ? = unknown agent</span></div>
       <div class="box it"><div class="lb">Saving</div><div class="demo"><span class="st saved"></span><span class="cp">saved</span><span class="st sync"></span><span class="cp">syncing</span><span class="st err"></span><span class="cp">error</span></div><span class="cp">status square: colour plus label</span></div>
       <div class="box it" ><div class="lb">Dragging · ghost · drop line · drop-into</div>
         <div class="dl"><div class="ghosted">Item being dragged</div><div class="ghost">Ghost</div><div class="dropline">Drop line above</div><div class="dropinto">Drop into</div></div>
@@ -505,8 +515,8 @@ a.chip:hover { filter: brightness(1.35); }
     <div class="cols">
       <div class="box it"><div class="lb">Chip · 18 / 20</div>
         <div class="demo"><span class="chip sm">12:04</span><span class="chip">12:04</span></div>
-        <div class="demo"><span class="chip sm live"><i class="wi" data-i="terminal"></i>2m</span><span class="chip sm lead"><i class="wi" data-i="crown"></i>lead</span><span class="chip sm worker"><i class="wi" data-i="branch"></i>worker</span><span class="chip sm problem">! 2 problems</span></div>
-        <div class="demo"><span class="chip live"><i class="wi" data-i="terminal"></i>2m</span><span class="chip lead"><i class="wi" data-i="crown"></i>lead</span><span class="chip worker"><i class="wi" data-i="branch"></i>worker</span><span class="chip problem">! 2 problems</span></div>
+        <div class="demo"><span class="chip sm live"><i class="wi" data-i="gem" data-cl data-rt="claude" data-host></i>2m</span><span class="chip sm problem">! 2 problems</span></div>
+        <div class="demo"><span class="chip live"><i class="wi" data-i="gem" data-cl data-rt="claude" data-host></i>2m</span><span class="chip problem">! 2 problems</span></div>
         <span class="cp">variants by meaning only</span></div>
       <div class="box it"><div class="lb">Button</div>
         <div class="demo"><button class="btn primary">Save</button><button class="btn">Cancel</button><button class="btn icon" aria-label="Add"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
@@ -526,8 +536,8 @@ a.chip:hover { filter: brightness(1.35); }
       <div class="box it"><div class="lb">Rank bar</div><div id="rkbars" style="display:flex;flex-direction:column;gap:var(--cl-space-3)"></div><span class="cp">low name left, high name right, the value last · all on the fill with a dark halo, no box</span></div>
       <div class="box it"><div class="lb">Who chips</div>
         <div class="demo" id="who"></div>
-        <div class="demo"><a class="chip live" href="#"><i class="wi" data-i="briefcase"></i>4m</a><a class="chip" href="#"><i class="wi" data-i="laptop"></i>2h</a><a class="chip" href="#"><i class="wi" data-i="ring"></i>1d</a><span class="chip"><i class="wi" data-i="crown"></i></span><span class="chip"><i class="wi" data-i="branch"></i></span></div>
-        <span class="cp">icon · claim (glows while live) · role crown or branch · linked to the session · a subagent's mark is the small nested square (9px, dimmer), indented under its lead</span></div>
+        <div class="demo"><a class="chip live" href="#"><i class="wi" data-i="video" data-cl data-rt="claude"></i>4m</a><a class="chip" href="#"><i class="wi" data-i="video" data-cl data-rt="claude" data-host></i>2h</a><a class="chip" href="#"><i class="wi" data-i="ring" data-cl data-rt="claude"></i>1d</a></div>
+        <span class="cp">icon cluster · claim (glows while live) · linked to the session · a subagent's mark is the small nested square (9px, dimmer), indented under its lead</span></div>
       <div class="box it"><div class="lb">Tooltip</div>
         <div class="demo"><span class="tip">Claude Vidyard Pod, claimed 4m ago</span></div>
         <div class="demo"><button class="btn" data-tip="Hover or focus me: a tooltip follows the pointer">Hover for tooltip</button></div>
@@ -687,18 +697,23 @@ const SVG = (b) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='ht
 const ICONS = {
   ring: "<path d='M12 2.5a9.5 9.5 0 0 1 8.2 4.7M21.4 12a9.5 9.5 0 0 1-4.7 8.2M12 21.5a9.5 9.5 0 0 1-8.2-4.7M2.6 12a9.5 9.5 0 0 1 4.7-8.2'/><circle cx='12' cy='12' r='4.2' fill='black'/>",
   house: "<path d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/>",
-  briefcase: "<rect x='2.5' y='7' width='19' height='13.5' rx='1.5'/><path d='M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2'/><path d='M2.5 13h19'/>",
-  terminal: "<defs><mask id='p'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3 2.5-3 2.5M12.5 15H17' stroke='black'/></mask></defs><rect x='1.5' y='3.5' width='21' height='17' rx='3.5' fill='black' stroke='none' mask='url(#p)'/>",
+  video: "<rect x='2.5' y='5' width='19' height='14' rx='3'/><path d='M10 9v6l5-3z' fill='black'/>",
+  gem: "<path d='M6.5 4h11l4 5.5L12 21 2.5 9.5z'/><path d='M2.5 9.5h19'/>",
+  lens: "<circle cx='10.5' cy='10.5' r='6.5'/><path d='M15.5 15.5 21 21'/>",
   person: "<circle cx='12' cy='7.5' r='4'/><path d='M4 21c0-4.6 3.6-7.5 8-7.5s8 2.9 8 7.5'/>",
-  laptop: "<defs><mask id='q'><rect width='24' height='24' fill='white'/><path d='M7.5 8l3 2.5-3 2.5M12.5 13.5H16.5' stroke='black'/></mask></defs><rect x='3.5' y='3.5' width='17' height='12.5' rx='2.5' fill='black' stroke='none' mask='url(#q)'/><rect x='1' y='18' width='22' height='3' rx='1.5' fill='black' stroke='none'/>",
   "person-solid": "<circle cx='12' cy='7.5' r='4' fill='black'/><path d='M4 21c0-4.6 3.6-7.5 8-7.5s8 2.9 8 7.5z' fill='black'/>",
   subagent: "<rect x='3' y='3' width='18' height='18' rx='3.5' stroke-width='2.8'/><rect x='10' y='10' width='7' height='7' rx='1.5' fill='black' stroke='none'/>",
   cog: "<circle cx='12' cy='12' r='3.2' stroke-width='2.6'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1' stroke-width='2.8'/>",
-  crown: "<path d='M3 18h18M4 15 2.5 6.5l5.5 4L12 4l4 6.5 5.5-4L20 15z' fill='black'/>",
-  branch: "<path d='M5 3v8a5 5 0 0 0 5 5h9' stroke-width='3'/><path d='m15 12 4 4-4 4' stroke-width='3'/>",
   unk: "<path d='M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3v.5'/><path d='M12 19.3v.1' stroke-width='2.8'/>",
 };
-document.head.insertAdjacentHTML("beforeend", `<style>${Object.entries(ICONS).map(([k, b]) => `.wi[data-i="${k}"] { -webkit-mask-image: ${SVG(b)}; mask-image: ${SVG(b)}; }`).join("\n")}</style>`);
+const SMALL = {
+  claude: "<path d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2' stroke-width='3.4'/>",
+  muse: "<path d='M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10 5.8-.7 9.3-4.2 10-10z' fill='black' stroke-width='1.2'/>",
+  host: "<defs><mask id='h'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3.5 2.5L7 14.5M13 15.5h4.5' stroke='black' stroke-width='3.2'/></mask></defs><rect x='1' y='3' width='22' height='18' rx='3.5' fill='black' stroke='none' mask='url(#h)'/>",
+};
+document.head.insertAdjacentHTML("beforeend", `<style>${Object.entries(ICONS).map(([k, b]) => `.wi[data-i="${k}"] { --wi-icon: ${SVG(b)}; }`).join("\n")}
+${["claude", "muse"].map((k) => `.wi[data-rt="${k}"] { --wi-rt: ${SVG(SMALL[k])}; }`).join("\n")}
+.wi[data-host] { --wi-host: ${SVG(SMALL.host)}; }</style>`);
 
 /* ---- colour ---- */
 const SURF = ["bg","panel","panel-2","panel-3","overlay","line","line-2","fill","fill-2","fill-3","unset","future","grid"];
@@ -754,13 +769,13 @@ put("#rkbars", [[2, "Learning", "Fluent"], [5, "Novice", "Expert"], [8, "Rusty",
   `<div class="rk" style="--pct:${v * 10}%"><div class="tk"><span class="lo">${lo}</span><span class="hi">${hi}</span></div><span class="v">${v}</span></div>`).join(""));
 
 /* ---- who chips ---- */
-const AG = [["person","Bdon"],["ring","Claire"],["terminal","Personal Claude"],["laptop","Vidyard Claude"],["briefcase","Claude Vidyard Pod"],["house","Retired pod"],["cog","An app"],["subagent","Subagent"]];
-put("#who", AG.map(([i, n]) => `<span class="chip" data-tip="${n}"><i class="wi" data-i="${i}"></i>${n}</span>`).join(""));
+const AG = [["person","Bdon",""],["ring","Claire","claude"],["gem","Personal","claude host"],["video","Vidyard","claude host"],["video","Vidyard Clarity","claude"],["lens","MuseBouche","muse"],["house","Claude Personal Pod (retired)",""],["cog","An app",""],["subagent","Subagent",""]];
+put("#who", AG.map(([i, n, f]) => `<span class="chip" data-tip="${n}"><i class="wi" data-i="${i}"${["person", "cog", "subagent"].includes(i) ? "" : ` data-cl${f.includes("host") ? " data-host" : ""}${f.includes("claude") ? ' data-rt="claude"' : f.includes("muse") ? ' data-rt="muse"' : ""}`}></i>${n}</span>`).join(""));
 
 /* ---- todo rows ---- */
 const rgHtml = (kind, s) => `<button class="rg" data-kind="${kind}" data-s="${s}" aria-label="Toggle"><i><svg class="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><svg class="no" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></i></button>`;
-put("#rows", [["Write the specimen page","unset","briefcase","live","4m"],["Review audit.md","unset","person","",""],["Pick the accent for Health","unset","terminal","","2h"],["Send the invoice","done","briefcase","","1d"]].map(([t, s, i, l, a]) =>
-  `<div class="row"${s === "done" ? " data-done" : ""}>${rgHtml("bin", s)}<span class="t">${t}</span>${a ? `<span class="chip sm ${l}"><i class="wi" data-i="${i}"></i>${a}</span>` : `<span class="chip sm"><i class="wi" data-i="${i}"></i></span>`}</div>`).join(""));
+put("#rows", [["Write the specimen page","unset","video","live","4m"],["Review audit.md","unset","person","",""],["Pick the accent for Health","unset","gem","","2h"],["Send the invoice","done","video","","1d"]].map(([t, s, i, l, a]) =>
+  `<div class="row"${s === "done" ? " data-done" : ""}>${rgHtml("bin", s)}<span class="t">${t}</span>${a ? `<span class="chip sm ${l}"><i class="wi" data-i="${i}"${i === "person" ? "" : ` data-cl data-rt="claude"${i === "gem" ? " data-host" : ""}`}></i>${a}</span>` : `<span class="chip sm"><i class="wi" data-i="${i}"${i === "person" ? "" : " data-cl data-rt=\"claude\""}></i></span>`}</div>`).join(""));
 
 /* ---- progression: one ladder ---- */
 // The tiers, bottom to top. Every kind that levels up names only where each tier above the floor starts, in its own

@@ -66,21 +66,24 @@ function Check({ done, blue, live, sm }: { done: boolean; blue?: boolean; live?:
 
 // --- Who: owner, claim, added by, problems (the todo app's README, "Who does what"). The same chips as the life
 // dashboard's who(item, size) in clarity-todo web/life.html, with bb's session icons and colours copied from the
-// session-agents plugin: house = a retired pod, briefcase = work pod, solid terminal = Personal Claude, laptop = Vidyard Claude, HUD ring = Claire, crown = lead,
-// branch arrow = worker. Keep all three in step. Sizes: "row" (list rows) and "full" (a chat chip's details).
+// session-agents plugin: an agent is an icon cluster (agent icon, its runtime at the top right, a terminal at the bottom
+// right for a Host agent; no terminal = a pod). Keep all three in step. Sizes: "row" (list rows) and "full" (a chat chip's details).
 const svg = (body: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>${body}</svg>`)}")`;
 const WHO_ICONS: Record<string, string> = {
   ring: "<path d='M12 2.5a9.5 9.5 0 0 1 8.2 4.7M21.4 12a9.5 9.5 0 0 1-4.7 8.2M12 21.5a9.5 9.5 0 0 1-8.2-4.7M2.6 12a9.5 9.5 0 0 1 4.7-8.2'/><circle cx='12' cy='12' r='4.2' fill='black'/>",
+  video: "<rect x='2.5' y='5' width='19' height='14' rx='3'/><path d='M10 9v6l5-3z' fill='black'/>",
+  gem: "<path d='M6.5 4h11l4 5.5L12 21 2.5 9.5z'/><path d='M2.5 9.5h19'/>",
+  lens: "<circle cx='10.5' cy='10.5' r='6.5'/><path d='M15.5 15.5 21 21'/>",
   house: "<path d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/>",
-  laptop: "<rect x='4' y='4.5' width='16' height='11.5' rx='1.8'/><path d='M1.8 19.5h20.4'/>",
-  briefcase: "<rect x='2.5' y='7' width='19' height='13.5' rx='1.5'/><path d='M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2'/><path d='M2.5 13h19'/>",
-  terminal: "<defs><mask id='p'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3 2.5-3 2.5M12.5 15H17' stroke='black'/></mask></defs><rect x='1.5' y='3.5' width='21' height='17' rx='3.5' fill='black' stroke='none' mask='url(#p)'/>",
   person: "<circle cx='12' cy='7.5' r='4'/><path d='M4 21c0-4.6 3.6-7.5 8-7.5s8 2.9 8 7.5'/>",
   cog: "<circle cx='12' cy='12' r='3.2' stroke-width='2.6'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1' stroke-width='2.8'/>",
-  crown: "<path d='M3 18h18M4 15 2.5 6.5l5.5 4L12 4l4 6.5 5.5-4L20 15z' fill='black'/>",
-  branch: "<path d='M5 3v8a5 5 0 0 0 5 5h9' stroke-width='3'/><path d='m15 12 4 4-4 4' stroke-width='3'/>",
   unk: "<path d='M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3v.5'/><path d='M12 19.3v.1' stroke-width='2.8'/>",
+};
+const SMALL_ICONS: Record<string, string> = {
+  claude: "<path d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2' stroke-width='3.4'/>",
+  muse: "<path d='M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10 5.8-.7 9.3-4.2 10-10z' fill='black' stroke-width='1.2'/>",
+  host: "<defs><mask id='h'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3.5 2.5L7 14.5M13 15.5h4.5' stroke='black' stroke-width='3.2'/></mask></defs><rect x='1' y='3' width='22' height='18' rx='3.5' fill='black' stroke='none' mask='url(#h)'/>",
 };
 // Built to the Clarity design system (dots modules/design/DESIGN.md; the life dashboard is the reference): every value is a
 // --cl-* token with bb's own variable as the fallback, so the plugin still reads under another bb theme.
@@ -93,20 +96,24 @@ body.todo-is-dragging * { cursor: grabbing !important; }
 .todo-drop-after { box-shadow: 0 2px 0 0 var(--cl-info, var(--primary)); }
 .todo-drop-into { background: color-mix(in srgb, var(--cl-info, var(--primary)) 18%, transparent) !important; box-shadow: inset 0 0 0 1px var(--cl-info, var(--primary)); }
 /* agents are told apart by icon, not colour; a live claim glows --cl-live */
-.td-wi, .td-wr { display: inline-block; flex: none; width: 14px; height: 14px; background-color: var(--cl-agent, var(--muted-foreground));
-  -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
-.td-wr { width: 10px; height: 10px; }
+.td-wi { --wi: 14px; display: inline-block; flex: none; width: var(--wi); height: var(--wi); background-color: var(--cl-agent, var(--muted-foreground));
+  -webkit-mask: var(--wi-icon) center / contain no-repeat; mask: var(--wi-icon) center / contain no-repeat; }
+.td-wi[data-cl] { width: calc(var(--wi) * 1.4); height: calc(var(--wi) * 1.14);
+  -webkit-mask-image: var(--wi-icon), var(--wi-rt, none), var(--wi-host, none); mask-image: var(--wi-icon), var(--wi-rt, none), var(--wi-host, none);
+  -webkit-mask-size: var(--wi) var(--wi), calc(var(--wi) * .52) calc(var(--wi) * .52), calc(var(--wi) * .52) calc(var(--wi) * .52);
+  mask-size: var(--wi) var(--wi), calc(var(--wi) * .52) calc(var(--wi) * .52), calc(var(--wi) * .52) calc(var(--wi) * .52);
+  -webkit-mask-position: 0 50%, 100% 0, 100% 100%; mask-position: 0 50%, 100% 0, 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .td-claim { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border-radius: var(--cl-radius-sm, 2px);
   font: 500 var(--cl-text-10, 10px)/1 var(--cl-font-mono, ui-monospace, monospace); letter-spacing: var(--cl-track-mono, .04em);
   color: var(--cl-text-subtle, var(--muted-foreground)); background: var(--cl-fill-2, var(--muted)); }
 .td-claim[data-live] { color: var(--cl-text-strong, var(--foreground)); background: color-mix(in srgb, var(--cl-live, var(--primary)) 15%, transparent);
   box-shadow: 0 0 var(--cl-glow, 10px) 1px color-mix(in srgb, var(--cl-live, var(--primary)) 45%, transparent); }
-.td-claim[data-live] .td-wi, .td-claim[data-live] .td-wr, .td-wmk .td-wi { background-color: var(--cl-live, var(--primary)); }
+.td-claim[data-live] .td-wi, .td-wmk .td-wi { background-color: var(--cl-live, var(--primary)); }
 .td-claim.rec { opacity: .6; }
 button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(1.35); }
-.td-wmk { display: inline-flex; flex: none; filter: drop-shadow(0 0 3px var(--cl-live, var(--primary))); } .td-wmk .td-wi { width: 11px; height: 11px; }
+.td-wmk { display: inline-flex; flex: none; filter: drop-shadow(0 0 3px var(--cl-live, var(--primary))); } .td-wmk .td-wi { --wi: 11px; }
 .td-wi[data-c="retired"] { opacity: .45; }
-.td-by { display: inline-flex; opacity: .6; } .td-by .td-wi { width: 11px; height: 11px; }
+.td-by { display: inline-flex; opacity: .6; } .td-by .td-wi { --wi: 11px; }
 .td-lint { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: var(--cl-radius-sm, 2px);
   font: 700 var(--cl-text-11, 11px)/1 var(--cl-font-mono, ui-monospace, monospace);
   color: var(--cl-attention, var(--destructive)); background: color-mix(in srgb, var(--cl-attention, var(--destructive)) 16%, transparent); cursor: default; }
@@ -188,19 +195,26 @@ button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(
 .td-card a { color: var(--cl-info, var(--primary)); text-decoration: none; } .td-card a:hover { text-decoration: underline; }
 .td-bad { display: block; padding: var(--cl-space-4, 8px) var(--cl-space-5, 12px); border-radius: var(--cl-radius-lg, 4px);
   background: color-mix(in srgb, var(--cl-attention, var(--destructive)) 10%, transparent); color: var(--cl-attention, var(--destructive)); }
-${Object.entries(WHO_ICONS).map(([k, b]) => `.td-wi[data-i="${k}"], .td-wr[data-i="${k}"] { -webkit-mask-image: ${svg(b)}; mask-image: ${svg(b)}; }`).join("\n")}
+${Object.entries(WHO_ICONS).map(([k, b]) => `.td-wi[data-i="${k}"] { --wi-icon: ${svg(b)}; }`).join("\n")}
+${["claude", "muse"].map((k) => `.td-wi[data-rt="${k}"] { --wi-rt: ${svg(SMALL_ICONS[k]!)}; }`).join("\n")}
+.td-wi[data-host] { --wi-host: ${svg(SMALL_ICONS.host!)}; }
 `;
-type Agent = { name: string; i: string; c: "personal" | "work" | "bdon" | "app" | "unk" | "retired" };
-// The README's id table.
+type Agent = { name: string; i: string; c: "personal" | "work" | "bdon" | "app" | "unk" | "retired"; rt?: "claude" | "muse"; host?: boolean; cl?: boolean };
+// The README's id table. `cl`: it gets the icon cluster box (every agent; Bdon, an app and unknown ids are one icon).
+const POD = (name: string, i: string, rt: "claude" | "muse" | undefined, c: Agent["c"] = "personal"): Agent => ({ name, i, rt, c, cl: true });
+const HOSTED = (name: string, i: string, rt: "claude" | "muse", c: Agent["c"] = "personal"): Agent => ({ ...POD(name, i, rt, c), host: true });
 const AGENTS: Record<string, Agent> = {
   "bdon": { name: "Bdon", i: "person", c: "bdon" },
-  "personal-claude": { name: "Personal Claude", i: "terminal", c: "personal" },
-  "vidyard-claude": { name: "Vidyard Claude", i: "laptop", c: "work" },
-  "claude-vidyard-pod": { name: "Claude Vidyard Pod", i: "briefcase", c: "work" },
-  "claire": { name: "Claire", i: "ring", c: "personal" },
-  // Legacy ids: an alias of personal-claude until the migration rewrites it, and a retired pod (old todos keep its id).
-  "claude-personal-host": { name: "Personal Claude", i: "terminal", c: "personal" },
-  "claude-personal-pod": { name: "Claude Personal Pod (retired)", i: "house", c: "retired" },
+  "personal": HOSTED("Personal", "gem", "claude"),
+  "vidyard": HOSTED("Vidyard", "video", "claude", "work"),
+  "vidyard-clarity": POD("Vidyard Clarity", "video", "claude", "work"),
+  "claire": POD("Claire", "ring", "claude"),
+  "musebouche": POD("MuseBouche", "lens", "muse"),
+  // Legacy ids until host/rename-agents.sh has rewritten the data: aliases of personal and vidyard-clarity, and a retired
+  // pod (old todos keep its id).
+  "claude-personal-host": HOSTED("Personal", "gem", "claude"),
+  "claude-vidyard-pod": POD("Vidyard Clarity", "video", "claude", "work"),
+  "claude-personal-pod": { name: "Claude Personal Pod (retired)", i: "house", c: "retired", cl: true },
 };
 const agentOf = (id: string): Agent => AGENTS[id] ?? (/^app:/.test(id) ? { name: id.slice(4), i: "cog", c: "app" } : { name: id, i: "unk", c: "unk" });
 
@@ -232,9 +246,9 @@ function whoTip(w: Who): string {
   if (w.issues.length) L.push(`Problems: ${w.issues.join("; ")}`);
   return L.join("\n");
 }
-const AgentIcon = ({ a }: { a: Agent }) => <i className="td-wi" data-i={a.i} data-c={a.c} />;
+const AgentIcon = ({ a }: { a: Agent }) => <i className="td-wi" data-i={a.i} data-c={a.c} data-cl={a.cl ? "" : undefined} data-rt={a.rt} data-host={a.host ? "" : undefined} />;
 
-/** The claim / record chip: agent icon + role icon + age; opens its bb session. A live one glows. */
+/** The claim / record chip: agent icon cluster + age; opens its bb session. A live one glows. */
 function ClaimChip({ w }: { w: Who }) {
   const nav = useBbNavigate();
   const a = agentOf(w.live ? w.doing : w.owner || w.doing);
@@ -242,7 +256,6 @@ function ClaimChip({ w }: { w: Who }) {
     : `${w.done ? "Done by" : "Session:"} ${a.name}${w.role ? ` (${w.role})` : ""}`) + (w.thread ? "\nOpen its session" : "");
   const inner = <>
     <AgentIcon a={a} />
-    {w.role ? <i className="td-wr" data-i={w.role === "lead" ? "crown" : "branch"} /> : null}
     {w.live && w.age ? <span>{w.age}</span> : null}
   </>;
   const cls = `td-claim${w.live ? "" : " rec"}`;

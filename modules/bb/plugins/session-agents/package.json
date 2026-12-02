@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Session agents",
-    "description": "Shows which agent each session runs on (an icon per kind: a HUD ring for Claire, a solid terminal or laptop for a Host agent, a briefcase for the work pod), labels the session list, keeps projects in most-recently-used order, and shows agent and project in a session's top bar.",
+    "description": "Shows which agent each session runs on (an icon cluster per agent: the agent's icon, its runtime at the top right, a terminal at the bottom right for a Host agent), labels the session list, keeps projects in most-recently-used order, and shows agent and project in a session's top bar.",
     "branding": {
       "icon": "Users"
     },

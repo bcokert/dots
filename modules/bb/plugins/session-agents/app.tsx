@@ -1,10 +1,11 @@
 // session-agents: makes bb say which agent each session runs on, and labels the session list.
-//   - Each session's provider icon (e.g. the Claude mark) becomes its agent's, one icon per kind of agent: Claire (a
-//     machine matching claireMachines) a HUD ring; a Host agent (name matching hostMachines: "Personal Claude",
-//     "Vidyard Claude", the old "Claude Personal Host": they run directly on a computer and can see all of it) a
-//     solid terminal, or a solid laptop when it's on a work machine (workMachines); a pod a briefcase (the work pod)
-//     or a house (the retired personal one). It's looked up from the thread's environment's machine, in the
-//     sidebar and in the phone's "Recent" list.
+//   - Each session's provider icon (e.g. the Claude mark) becomes its agent's: a big agent icon (Claire's HUD ring, a
+//     video frame for Vidyard and Vidyard Clarity, a gem for Personal, a magnifier for MuseBouche, a house for the
+//     retired pod), a small runtime icon at its top right (Claude's asterisk, Muse's sparkle: on every agent), and, for
+//     a Host agent only, a small terminal at its bottom right. An agent without that terminal is a pod. The machine's
+//     name picks the agent (ROSTER and NAMES below, extended by the agentNames setting); old and new names both match.
+//     The session list shows icons only; the top bar chip and its details card add the agent's name. It's looked up
+//     from the thread's environment's machine, in the sidebar and in the phone's "Recent" list.
 //   - The session list header reads "Sessions" instead of "Threads"; "New thread" reads "New session". There is one
 //     bb server, so no server label anywhere in the list.
 //   - Projects stay in most-recently-used order: the project with the newest session moves to the top.
@@ -38,18 +39,21 @@ import type { rpcContract } from "./server";
 const svg = (body: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>${body}</svg>`)}")`;
 const HOUSE = svg("<path d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/>");
-const BRIEFCASE = svg("<rect x='2.5' y='7' width='19' height='13.5' rx='1.5'/><path d='M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2'/><path d='M2.5 13h19'/>");
-// Solid, unlike the outline house and briefcase, so a Host agent reads differently at 14px: a filled window with a
-// ">_" prompt cut out of it.
 // Claire, Bdon's chief of staff: a segmented ring around a solid core (Bdon 2026-11-26).
 const RING = svg("<path d='M12 2.5a9.5 9.5 0 0 1 8.2 4.7M21.4 12a9.5 9.5 0 0 1-4.7 8.2M12 21.5a9.5 9.5 0 0 1-8.2-4.7M2.6 12a9.5 9.5 0 0 1 4.7-8.2'/><circle cx='12' cy='12' r='4.2' fill='black'/>");
-// A Host agent on a work machine: the same solid window, on a laptop's base, so the two Hosts differ by shape.
-const LAPTOP = svg("<defs><mask id='q'><rect width='24' height='24' fill='white'/><path d='M7.5 8l3 2.5-3 2.5M12.5 13.5H16.5' stroke='black'/></mask></defs><rect x='3.5' y='3.5' width='17' height='12.5' rx='2.5' fill='black' stroke='none' mask='url(#q)'/><rect x='1' y='18' width='22' height='3' rx='1.5' fill='black' stroke='none'/>");
-const TERMINAL = svg("<defs><mask id='p'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3 2.5-3 2.5M12.5 15H17' stroke='black'/></mask></defs><rect x='1.5' y='3.5' width='21' height='17' rx='3.5' fill='black' stroke='none' mask='url(#p)'/>");
-
-// Role marks (see .sa-role below): drawn bolder so they read at 10px.
-const CROWN = svg("<path d='M3 18h18M4 15 2.5 6.5l5.5 4L12 4l4 6.5 5.5-4L20 15z' fill='black'/>");
-const BRANCH = svg("<path d='M5 3v8a5 5 0 0 0 5 5h9' stroke-width='3'/><path d='m15 12 4 4-4 4' stroke-width='3'/>");
+// Vidyard (both agents; only the host badge tells them apart): a video frame with a solid play wedge. Not the company's mark.
+const VIDEO = svg("<rect x='2.5' y='5' width='19' height='14' rx='3'/><path d='M10 9v6l5-3z' fill='black'/>");
+// Personal (the Clarity host): a gem, for clarity.
+const GEM = svg("<path d='M6.5 4h11l4 5.5L12 21 2.5 9.5z'/><path d='M2.5 9.5h19'/>");
+// MuseBouche, the researcher: a magnifying glass.
+const LENS = svg("<circle cx='10.5' cy='10.5' r='6.5'/><path d='M15.5 15.5 21 21'/>");
+// Small icons, drawn bolder so they read at 8px. Claude: a six-ray asterisk (not Anthropic's mark). Muse: a four-point
+// sparkle. Host: a solid window with a thick ">" cut out of it, so it still reads tiny.
+const CLAUDE = svg("<path d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2' stroke-width='3.4'/>");
+const MUSE = svg("<path d='M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10 5.8-.7 9.3-4.2 10-10z' fill='black' stroke-width='1.2'/>");
+const HOSTMARK = svg("<defs><mask id='h'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3.5 2.5L7 14.5M13 15.5h4.5' stroke='black' stroke-width='3.2'/></mask></defs><rect x='1' y='3' width='22' height='18' rx='3.5' fill='black' stroke='none' mask='url(#h)'/>");
+const ICONS: Record<string, string> = { claire: RING, vidyard: VIDEO, clarity: GEM, researcher: LENS, house: HOUSE };
+const RUNTIMES: Record<string, string> = { claude: CLAUDE, muse: MUSE };
 
 // A subagent (a Claude Code Agent-tool delegation): a square with a smaller one inside it, a part of its lead's work, not
 // an agent of its own. Drawn smaller (9px) and dimmer than the agent icon. The cog is taken: it means an app.
@@ -69,34 +73,26 @@ const ACCENTS = ["teal", "cyan", "blue", "violet", "magenta", "gold", "slate"];
 
 const CSS = `
 [data-sa-agent] > * { display: none !important; }
-[data-sa-agent]::before, [data-sa-header-agent]::before { content: ""; width: 14px; height: 14px; flex: none;
-  background-color: var(--sa-agent);
-  -webkit-mask: var(--sa-icon) center / contain no-repeat; mask: var(--sa-icon) center / contain no-repeat; }
-[data-provider-icon-tint][data-sa-agent]::before { width: 16px; height: 16px; }
-[data-sa-agent="personal"], [data-sa-header-agent="personal"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${HOUSE}; }
-[data-sa-agent="work"], [data-sa-header-agent="work"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${BRIEFCASE}; }
-[data-sa-agent="personal-host"], [data-sa-header-agent="personal-host"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${TERMINAL}; }
-[data-sa-agent="work-host"], [data-sa-header-agent="work-host"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${LAPTOP}; }
-[data-sa-agent="claire"], [data-sa-header-agent="claire"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${RING}; }
+/* The icon cluster, one element: the agent icon (--sa-icon, 16px) with the runtime icon (--sa-rt, 8px) at its top right
+   and, for a Host agent only, the host icon (--sa-host, 8px) at its bottom right, as three mask layers in one colour.
+   The box is the same width for every agent so titles line up. */
+[data-sa-agent]::before, [data-sa-header-agent]::before { content: ""; width: 22px; height: 18px; flex: none;
+  background-color: var(--sa-agent, var(--cl-agent, var(--muted-foreground, gray)));
+  -webkit-mask-image: var(--sa-icon), var(--sa-rt, none), var(--sa-host, none); mask-image: var(--sa-icon), var(--sa-rt, none), var(--sa-host, none);
+  -webkit-mask-size: 16px 16px, 8px 8px, 8px 8px; mask-size: 16px 16px, 8px 8px, 8px 8px;
+  -webkit-mask-position: 0 50%, 100% 0, 100% 100%; mask-position: 0 50%, 100% 0, 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+[data-provider-icon-tint][data-sa-agent]::before { width: 25px; height: 20px; -webkit-mask-size: 18px 18px, 9px 9px, 9px 9px; mask-size: 18px 18px, 9px 9px, 9px 9px; }
+${Object.entries(ICONS).map(([k, v]) => `[data-sa-agent="${k}"], [data-sa-header-agent="${k}"] { --sa-icon: ${v}; }`).join("\n")}
+${Object.entries(RUNTIMES).map(([k, v]) => `[data-sa-rt="${k}"] { --sa-rt: ${v}; }`).join("\n")}
+[data-sa-host] { --sa-host: ${HOSTMARK}; }
 [data-sa-header-agent] { display: inline-flex; }
-/* Role mark, bottom-right of the agent icon: a crown is a lead (owns the job), a branch arrow is a worker (a lead's
-   child session). Icons, not dots: filled/hollow dots read as online/offline. */
-[data-sa-agent] { position: relative; }
-[data-sa-role]::after, .sa-role { content: ""; width: 10px; height: 10px; flex: none; background-color: var(--sa-agent, currentColor);
-  -webkit-mask: var(--sa-role-icon) center / contain no-repeat; mask: var(--sa-role-icon) center / contain no-repeat; }
-[data-sa-role]::after { position: absolute; right: -5px; bottom: -4px; }
-[data-sa-role="lead"], .sa-role[data-r="lead"] { --sa-role-icon: ${CROWN}; }
-[data-sa-role="worker"], .sa-role[data-r="worker"] { --sa-role-icon: ${BRANCH}; }
-.sa-role { display: inline-block; width: 12px; height: 12px; background-color: var(--cl-agent, currentColor); }
+.sa-agent-name { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Phones: drop the separators so the session title keeps more room. */
-@media (max-width: 480px) { [data-sa-header] .sa-sep { display: none; } [data-sa-header] .sa-project { max-width: 5.5rem; } }
+@media (max-width: 480px) { [data-sa-header] .sa-sep { display: none; } [data-sa-header] .sa-project { max-width: 4.5rem; } [data-sa-header] .sa-agent-name { max-width: 5rem; } }
 /* Subagents: pips beside the title, and dim indented rows under it while they run. The small subagent mark (not a dot: dots
    read as online/offline) is in the lead agent's colour; the whole block says "working for the lead". */
-.sa-subs[data-k="personal"], .sa-pips[data-k="personal"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
-.sa-subs[data-k="work"], .sa-pips[data-k="work"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
-.sa-subs[data-k="personal-host"], .sa-pips[data-k="personal-host"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
-.sa-subs[data-k="work-host"], .sa-pips[data-k="work-host"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
-.sa-subs[data-k="claire"], .sa-pips[data-k="claire"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
+.sa-subs, .sa-pips { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
 .sa-pips { display: inline-flex; gap: 3px; align-items: center; margin-left: 6px; flex: none; transition: opacity .6s; }
 .sa-pips[data-fading] { opacity: .35; }
 .sa-pip { width: 5px; height: 8px; border-radius: var(--cl-radius-sm, 2px); background: var(--cl-unset, var(--muted-foreground, gray)); opacity: .7; }
@@ -141,9 +137,9 @@ li.sa-subs { margin: -6px 0 6px 25px; list-style: none; }
 .sa-spawn { flex: none; margin-right: 4px; font-size: 11px; line-height: 1; color: var(--muted-foreground, gray); opacity: .8; cursor: default; pointer-events: auto; }
 /* Health: a red pulse in place of the agent icon. */
 [data-sa-health] > * { display: none !important; }
-[data-sa-health]::before { content: ""; width: 14px; height: 14px; flex: none; background-color: var(--sa-agent);
+[data-sa-health]::before { content: ""; width: 16px; height: 16px; flex: none; background-color: var(--sa-agent);
   -webkit-mask: var(--sa-icon) center / contain no-repeat; mask: var(--sa-icon) center / contain no-repeat; }
-[data-provider-icon-tint][data-sa-health]::before { width: 16px; height: 16px; }
+[data-provider-icon-tint][data-sa-health]::before { width: 18px; height: 18px; }
 [data-sa-health] { --sa-agent: var(--cl-attention, var(--destructive, red)); --sa-icon: ${PULSE}; }
 [data-sa-health][data-sa-agent] { --sa-agent: var(--cl-attention, var(--destructive, red)); --sa-icon: ${PULSE}; }
 /* Priority: a flat full-width tint and an icon, until archived or cleared. */
@@ -155,33 +151,39 @@ li.sa-subs { margin: -6px 0 6px 25px; list-style: none; }
 .sa-wait { width: 13px; height: 13px; flex: none; margin-left: 6px; align-self: center; pointer-events: auto; background-color: var(--muted-foreground, gray);
   -webkit-mask: ${HOURGLASS} center / contain no-repeat; mask: ${HOURGLASS} center / contain no-repeat; }
 /* Needs Bdon: his person icon lit and glowing where the priority icon goes, the title strong, and the ask on a second
-   line (phones have no hover). No left bar: a bar down the left reads as "selected", and needs-you is not. The row eases between --sa-lo and --sa-hi (every 3s; tier 1 every 1.5s, higher), the icon's
-   glow in step. A selected row rests on its own tint (--cl-selected) and pulses up from there, so the selection
-   never disappears under the animation (an animated background-color beats the theme's selected rule). Tier 1 differs
-   by shape as well as speed: a solid person and a ▲ before "Needs you now" (status glyph: shape plus brightness).
-   Off under reduced motion. */
-[data-sa-you] { --sa-lo: transparent; --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 16%, transparent);
-  position: relative; height: auto !important; min-height: calc(var(--bb-sidebar-row-height, 28px) + 16px); padding-bottom: 16px; box-sizing: border-box; animation: sa-wait 3s ease-in-out infinite; }
-[data-sa-you="1"] { --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 28%, transparent); }
-[data-sa-you].bb-sidebar-selected-row { --sa-lo: var(--cl-selected, color-mix(in srgb, var(--primary, dodgerblue) 18%, transparent)); --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 30%, transparent); }
-[data-sa-you="1"].bb-sidebar-selected-row { --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 42%, transparent); }
+   line (phones have no hover). No left bar (that reads as "selected") and no row animation: the row keeps its normal
+   background, or the selected one, steady. Only the words "Needs you" flash: blue at rest, towards white with a whitish
+   glow at the peak, and the person icon in step. Tier 2 eases every 3s. Tier 1 (now) is normal for most of 2s, then a
+   very fast flash (on in 120ms, back in 280ms), and its person is solid and a ▲ comes before the words. Both ends
+   stay readable on a normal and a selected row. Under reduced motion nothing moves; tier 1 keeps a steady glow so it
+   still differs. */
+[data-sa-you] { position: relative; height: auto !important; min-height: calc(var(--bb-sidebar-row-height, 28px) + 16px); padding-bottom: 16px; box-sizing: border-box;
+  --sa-blue: var(--cl-primary, var(--primary, dodgerblue)); --sa-white: var(--cl-text-strong, var(--foreground, white));
+  --sa-glow: 0 0 5px color-mix(in srgb, var(--sa-white) 40%, transparent), 0 0 12px color-mix(in srgb, var(--sa-white) 28%, transparent);
+  --sa-glow1: 0 0 4px color-mix(in srgb, var(--sa-white) 50%, transparent), 0 0 12px color-mix(in srgb, var(--sa-white) 35%, transparent), 0 0 20px color-mix(in srgb, var(--sa-blue) 60%, transparent); }
 [data-sa-you] .bb-thread-title { color: var(--cl-text-strong, var(--foreground)); font-weight: 500; }
 .sa-ask { position: absolute; right: 8px; bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cl-text-12, 12px); line-height: 16px;
   color: var(--cl-text-subtle, var(--muted-foreground, gray)); pointer-events: none; }
-.sa-ask b { font-weight: 500; color: var(--cl-primary, var(--primary, dodgerblue)); }
+.sa-ask b { font-weight: 500; color: var(--sa-blue); animation: sa-ask 3s ease-in-out infinite; }
 .sa-ask i { font: 700 var(--cl-text-10, 10px)/1 var(--cl-font-mono, ui-monospace, monospace); font-style: normal; margin-right: 4px; color: var(--cl-text-strong, var(--foreground)); }
-.sa-me { width: 14px; height: 14px; flex: none; margin-left: 6px; align-self: center; pointer-events: auto; background-color: var(--cl-primary, var(--primary, dodgerblue));
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 70%, transparent)); animation: sa-me 3s ease-in-out infinite;
+.sa-me { width: 14px; height: 14px; flex: none; margin-left: 6px; align-self: center; pointer-events: auto; background-color: var(--sa-blue);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sa-blue) 60%, transparent)); animation: sa-me 3s ease-in-out infinite;
   -webkit-mask: ${PERSON} center / contain no-repeat; mask: ${PERSON} center / contain no-repeat; }
-@keyframes sa-wait { 0%, 100% { background-color: var(--sa-lo); } 50% { background-color: var(--sa-hi); } }
-@keyframes sa-me { 0%, 100% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 50%, transparent)); } 50% { filter: drop-shadow(0 0 6px var(--cl-primary, var(--primary, dodgerblue))); } }
-/* Tier 1 (get my attention now): twice as often, higher, a solid person with a bigger glow. */
-[data-sa-you="1"] { animation-duration: 1.5s; }
-[data-sa-you="1"] .sa-me { animation-name: sa-me1; animation-duration: 1.5s; -webkit-mask-image: ${PERSON_SOLID}; mask-image: ${PERSON_SOLID}; }
-@keyframes sa-me1 { 0%, 100% { filter: drop-shadow(0 0 6px var(--cl-primary, var(--primary, dodgerblue))); } 50% { filter: drop-shadow(0 0 10px var(--cl-primary, var(--primary, dodgerblue))); } }
-@media (prefers-reduced-motion: reduce) { [data-sa-you], [data-sa-you] .sa-me, .sa-me { animation: none; }
-  [data-sa-you="1"] { background-color: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 20%, transparent); }
-  [data-sa-you="1"].bb-sidebar-selected-row { background-color: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 32%, transparent); } }
+@keyframes sa-ask { 0%, 100% { color: var(--sa-blue); text-shadow: 0 0 0 transparent; } 50% { color: var(--sa-white); text-shadow: var(--sa-glow); } }
+@keyframes sa-me { 0%, 100% { background-color: var(--sa-blue); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sa-blue) 60%, transparent)); }
+  50% { background-color: var(--sa-white); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sa-white) 80%, transparent)); } }
+/* Tier 1: a 2s cycle, normal until a fast flash at the start. */
+[data-sa-you="1"] .sa-ask b { animation: sa-ask1 2s linear infinite; font-weight: 600; }
+[data-sa-you="1"] .sa-me { animation: sa-me1 2s linear infinite; -webkit-mask-image: ${PERSON_SOLID}; mask-image: ${PERSON_SOLID}; }
+@keyframes sa-ask1 { 0% { color: var(--sa-blue); text-shadow: 0 0 0 transparent; animation-timing-function: ease-out; }
+  6% { color: var(--sa-white); text-shadow: var(--sa-glow1); animation-timing-function: ease-out; }
+  20%, 100% { color: var(--sa-blue); text-shadow: 0 0 0 transparent; } }
+@keyframes sa-me1 { 0% { background-color: var(--sa-blue); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sa-blue) 60%, transparent)); animation-timing-function: ease-out; }
+  6% { background-color: var(--sa-white); filter: drop-shadow(0 0 8px var(--sa-white)); animation-timing-function: ease-out; }
+  20%, 100% { background-color: var(--sa-blue); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--sa-blue) 60%, transparent)); } }
+@media (prefers-reduced-motion: reduce) { .sa-ask b, .sa-me { animation: none !important; }
+  [data-sa-you="1"] .sa-ask b { text-shadow: 0 0 8px color-mix(in srgb, var(--sa-blue) 85%, transparent); }
+  [data-sa-you="1"] .sa-me { filter: drop-shadow(0 0 6px var(--sa-blue)); } }
 [data-sa-prio="blocking"] .sa-prio { --sa-prio-icon: ${OCTAGON}; }
 [data-sa-prio="urgent"] .sa-prio { --sa-prio-icon: ${ZAP}; }
 /* Phased titles show only the job name: the original text is zeroed and the short one is drawn from the attribute, so
@@ -193,33 +195,57 @@ li.sa-subs { margin: -6px 0 6px 25px; list-style: none; }
 .sa-sub-model { flex: none; opacity: .6; font-size: 10px; }
 `;
 
-type Kind = "personal" | "work" | "personal-host" | "work-host" | "claire";
-type Agent = { kind: Kind; name: string };
-
-const pattern = (value: unknown, fallback: string) => {
-  try { return new RegExp(String(value || fallback), "i"); } catch { return new RegExp(fallback, "i"); }
+/** What an agent looks like: its icon, runtime and whether it's a Host agent (else a pod). `from` is the slug the
+ * Clarity theme colours chat turns by (data-sa-from); it keeps the older names until the theme learns the new ids. */
+type Look = { icon: string; rt: "claude" | "muse" | ""; host: boolean; from: string };
+const ROSTER: Record<string, Look> = {
+  claire: { icon: "claire", rt: "claude", host: false, from: "claire" },
+  "vidyard-clarity": { icon: "vidyard", rt: "claude", host: false, from: "work" },
+  musebouche: { icon: "researcher", rt: "muse", host: false, from: "musebouche" },
+  personal: { icon: "clarity", rt: "claude", host: true, from: "personal-host" },
+  vidyard: { icon: "vidyard", rt: "claude", host: true, from: "work-host" },
+  retired: { icon: "house", rt: "", host: false, from: "personal" }, // the removed Claude Personal Pod
 };
-const HOST_DEFAULT = "\\bhost$|\\bclaude$"; // old "<Claude> <login> Host" names, and the new "<Machine> Claude"
-const WORK_DEFAULT = "vidyard|work";
-/** A machine name -> its agent kind: Claire's own, else whose login (work or personal) and whether it's a Host agent.
- * Old and new names both map: "Claude Vidyard Host" and "Vidyard Claude" are work-host, "Claude Vidyard Pod" is work,
- * "Claire Personal Pod" and "Claire" are claire, "Claude Personal Host" and "Personal Claude" are personal-host, and the
- * retired "Claude Personal Pod" stays a harmless personal (house). */
-const kindOf = (name: string, work: RegExp, host: RegExp, claire: RegExp): Kind =>
-  claire.test(name) ? "claire" : `${work.test(name) ? "work" : "personal"}${host.test(name) ? "-host" : ""}` as Kind;
+/** Machine name (lower case, one space) -> agent id: the new names and the old ones. A name not here gets a house with no
+ * badges. The agentNames setting adds to it ("Some Machine=vidyard, Other=personal"). */
+const NAMES: Record<string, string> = {
+  personal: "personal", "claude personal host": "personal",
+  vidyard: "vidyard", "claude vidyard host": "vidyard",
+  claire: "claire", "claire personal pod": "claire",
+  "vidyard clarity": "vidyard-clarity", "claude vidyard pod": "vidyard-clarity",
+  musebouche: "musebouche", "muse meta pod": "musebouche",
+  "claude personal pod": "retired",
+};
+const UNKNOWN: Look = { icon: "house", rt: "", host: false, from: "personal" };
+const norm = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+const parseNames = (value: unknown): Record<string, string> => {
+  const out: Record<string, string> = {};
+  for (const part of String(value ?? "").split(/[,\n]/)) {
+    const [name, id] = part.split("=").map((x) => x?.trim() ?? "");
+    if (name && id) out[norm(name)] = id;
+  }
+  return out;
+};
+type Agent = Look & { id: string; name: string };
+const agentFor = (name: string, extra: Record<string, string>): Agent => {
+  const id = extra[norm(name)] ?? NAMES[norm(name)] ?? "";
+  return { ...(ROSTER[id] ?? UNKNOWN), id: ROSTER[id] ? id : "", name };
+};
+/** The icon cluster's data attributes, for a row's provider icon or the header's span. */
+const clusterAttrs = (a: Agent) => ({ "data-sa-rt": a.rt || undefined, "data-sa-host": a.host ? "" : undefined });
 
 /** Role and who started a session. A thread with a parent is a worker (its lead is the parent, maybe in another
- * project); one without is a lead, started by Claire when its machine matches claireMachines, else by Bdon. */
+ * project); one without is a lead, started by Claire when its agent is Claire, else by Bdon. */
 type Role = { role: "lead" | "worker"; by: string; tip: string };
 type Thr = { id: string; projectId: string; displayTitle: string; parentThreadId: string | null; status?: string; isArchived?: boolean };
-const roleOf = (t: Thr, all: Map<string, Thr>, projects: Map<string, string>, machine: string | null, claire: RegExp): Role => {
+const roleOf = (t: Thr, all: Map<string, Thr>, projects: Map<string, string>, agent: Agent | null): Role => {
   if (t.parentThreadId) {
     const p = all.get(t.parentThreadId);
     const where = p && p.projectId !== t.projectId ? ` (${projects.get(p.projectId) ?? "another project"})` : "";
     const by = p ? `${p.displayTitle}${where}` : "its lead";
     return { role: "worker", by, tip: `Worker · started by its lead: ${by}` };
   }
-  const by = machine && claire.test(machine) ? "Claire" : "Bdon";
+  const by = agent?.id === "claire" ? "Claire" : "Bdon";
   return { role: "lead", by, tip: `Lead · started by ${by}` };
 };
 
@@ -306,14 +332,10 @@ function SessionAgents() {
     projectNames.current = new Map(projects.map((p) => [p.id, p.name]));
     bump.current();
   }, [threads, projects]);
-  const clairePattern = String(values?.claireMachines || "claire");
-  const workPattern = String(values?.workMachines || WORK_DEFAULT);
-  const hostPattern = String(values?.hostMachines || HOST_DEFAULT);
+  const namesSetting = String(values?.agentNames ?? "");
 
   useEffect(() => {
-    const work = pattern(workPattern, WORK_DEFAULT);
-    const hostRe = pattern(hostPattern, HOST_DEFAULT);
-    const claireRe = pattern(clairePattern, "claire");
+    const extra = parseNames(namesSetting);
     const style = document.createElement("style");
     style.dataset.sessionAgents = "";
     style.textContent = CSS;
@@ -366,7 +388,7 @@ function SessionAgents() {
       const host = env ? envHost.get(env) : undefined;
       if (!host || !hostNames.has(host)) return null;
       const name = hostNames.get(host)!;
-      return { kind: kindOf(name, work, hostRe, claireRe), name };
+      return agentFor(name, extra);
     };
     const resolve = async (threadId: string) => {
       if (pending.has(threadId)) return;
@@ -414,7 +436,7 @@ function SessionAgents() {
         const e = subs.get(id);
         if (!e || !titleEl || !host || !after) return;
         const fading = !e.running;
-        const kind = agentOf(id)?.kind ?? "";
+        const kind = agentOf(id)?.id ?? "";
         const sig = e.list.map((s) => `${s.id}:${s.state}`).join("|") + (fading ? "~" : "");
         let pips = titleEl.parentElement!.querySelector<HTMLElement>(":scope > .sa-pips");
         if (!pips || pips.dataset.sig !== sig) {
@@ -725,16 +747,16 @@ function SessionAgents() {
         const agent = agentOf(id);
         if (!agent) continue;
         const thr = roles.current.get(id);
-        const r0 = thr ? roleOf(thr, roles.current, projectNames.current, agent.name, claireRe) : null;
-        // Nearly every session is a lead, so the crown only marks one that's running a team right now: child
-        // sessions, or subagents still on screen. The tooltip keeps the role either way.
-        const team = r0?.role === "lead" && ((subs.get(id)?.list.length ?? 0) > 0
-          || [...roles.current.values()].some((t) => t.parentThreadId === id));
-        const r = r0 && (r0.role === "worker" || team) ? r0 : null;
-        const tip = (r0 ? `${agent.name} · ${r0.tip}` : agent.name) + (health ? " · Health" : "");
-        if (icon.dataset.saAgent !== agent.kind || icon.dataset.saRole !== (r?.role ?? "") || icon.title !== tip) {
-          icon.dataset.saAgent = agent.kind;
-          if (r) icon.dataset.saRole = r.role; else delete icon.dataset.saRole;
+        const r0 = thr ? roleOf(thr, roles.current, projectNames.current, agent) : null;
+        // Icons only in the list: no crown or branch mark. Nesting already shows a lead and its children; the tooltip
+        // keeps the role.
+        const tip = (r0 ? `${agent.name} \u00b7 ${r0.tip}` : agent.name) + (health ? " \u00b7 Health" : "");
+        const sig = `${agent.icon}|${agent.rt}|${agent.host ? "h" : ""}`;
+        if (icon.dataset.saSig !== sig || icon.title !== tip) {
+          icon.dataset.saSig = sig;
+          icon.dataset.saAgent = agent.icon;
+          if (agent.rt) icon.dataset.saRt = agent.rt; else delete icon.dataset.saRt;
+          if (agent.host) icon.dataset.saHost = ""; else delete icon.dataset.saHost;
           icon.setAttribute("aria-label", tip);
           icon.title = tip;
         }
@@ -753,7 +775,7 @@ function SessionAgents() {
     // thread's; an "<child title> finished" row is that child's. Bdon's own turns get nothing and keep --cl-you.
     const fromOf = (id: string): string | undefined => {
       if (!threadEnv.has(id)) { if (Date.now() - (missedAt.get(id) ?? 0) >= RETRY_MS) void resolve(id); return undefined; }
-      return agentOf(id)?.kind;
+      return agentOf(id)?.from;
     };
     const paintChat = () => {
       for (const row of document.querySelectorAll<HTMLElement>("[data-timeline-row-id]")) {
@@ -820,14 +842,14 @@ function SessionAgents() {
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-job]")) { delete el.dataset.saJob; delete el.dataset.saHot; el.style.removeProperty("--sa-job"); }
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-short]")) unshorten(el);
       style.remove();
-      for (const el of document.querySelectorAll<HTMLElement>("[data-sa-agent]")) { delete el.dataset.saAgent; delete el.dataset.saRole; }
+      for (const el of document.querySelectorAll<HTMLElement>("[data-sa-agent]")) { delete el.dataset.saAgent; delete el.dataset.saSig; delete el.dataset.saRt; delete el.dataset.saHost; }
       for (const el of document.querySelectorAll<HTMLElement>("span[data-sa-sessions]")) {
         delete el.dataset.saSessions;
         el.title = "Threads";
         el.textContent = "Threads";
       }
     };
-  }, [sdk, workPattern, hostPattern, clairePattern]);
+  }, [sdk, namesSetting]);
 
   return null;
 }
@@ -916,22 +938,21 @@ function SessionHeader() {
 
   const thread = threads.find((t) => t.id === threadId);
   if (!slot || !thread) return null;
-  const work = pattern(values?.workMachines || WORK_DEFAULT, WORK_DEFAULT);
   const label = String(values?.label ?? "").trim(); // shown in the details card only
   const host = thread.host?.name ?? null;
-  const kind = host ? kindOf(host, work, pattern(values?.hostMachines || HOST_DEFAULT, HOST_DEFAULT), pattern(values?.claireMachines, "claire")) : null;
+  const agent = host ? agentFor(host, parseNames(values?.agentNames)) : null;
   const project = projects.find((p) => p.id === thread.projectId)?.name ?? "project";
   const active = servers?.servers?.find((x) => x.active); // null outside bb Desktop and the mobile app
   const server = active ? { name: active.name, host: active.origin.replace(/^https?:\/\//, "") } : null;
   const rect = open ? chips.current?.getBoundingClientRect() : undefined;
-  const info = roleOf(thread, new Map(threads.map((t) => [t.id, t])), new Map(projects.map((p) => [p.id, p.name])), host, pattern(values?.claireMachines, "claire"));
+  const info = roleOf(thread, new Map(threads.map((t) => [t.id, t])), new Map(projects.map((p) => [p.id, p.name])), agent);
   const job = jobsOf(threads).get(thread.id);
   const openPhase = (id: string, href?: string) => {
     setOpen(false);
     const a = document.querySelector<HTMLElement>(`a[data-sidebar-thread-id="${id}"]`);
     if (a) a.click(); else if (href) location.assign(href);
   };
-  const summary = `Agent ${host ?? "unknown"}, project ${project}, ${info.tip}`;
+  const summary = `Agent ${host ?? "unknown"}${agent ? (agent.host ? " (Host agent)" : " (pod)") : ""}, project ${project}, ${info.tip}`;
 
   return (
     <>
@@ -945,10 +966,10 @@ function SessionHeader() {
           aria-expanded={open}
           className="mr-1.5 flex cursor-pointer items-center gap-1.5 rounded-sm px-1 py-0.5 text-sm hover:bg-state-hover"
         >
-          {kind ? <span data-sa-header-agent={kind} /> : null}
+          {agent ? <span data-sa-header-agent={agent.icon} {...clusterAttrs(agent)} /> : null}
+          {agent ? <span className="sa-agent-name">{agent.name}</span> : null}
           <Icon name="Folder" fallback="Folder" className="size-3.5 text-muted-foreground" aria-hidden />
           <span className="sa-project max-w-[9rem] truncate">{project}</span>
-          {info.role === "worker" || threads.some((t) => t.parentThreadId === thread.id) ? <span className="sa-role" data-r={info.role} aria-hidden /> : null}
           <span className="sa-sep text-muted-foreground">/</span>
         </button>,
         slot,
@@ -967,7 +988,7 @@ function SessionHeader() {
                 <dt className="text-muted-foreground">Server</dt>
                 <dd>{server ? <>{server.name} <span className="text-muted-foreground">· {server.host}</span></> : location.host}</dd>
                 <dt className="text-muted-foreground">Agent</dt>
-                <dd>{host ?? "unknown"}{kind ? <span className="text-muted-foreground"> · {kind.startsWith("work") ? "work login" : "personal login"}{kind === "claire" ? ", Claire's pod" : kind.endsWith("-host") ? ", Host agent" : ", in a pod"}</span> : null}</dd>
+                <dd className="flex items-center gap-1.5">{agent ? <span data-sa-header-agent={agent.icon} {...clusterAttrs(agent)} /> : null}<span>{host ?? "unknown"}</span>{agent ? <span className="text-muted-foreground"> · {agent.host ? "Host agent" : "pod"}{agent.rt ? `, ${agent.rt === "muse" ? "Muse" : "Claude"}` : ""}</span> : null}</dd>
                 <dt className="text-muted-foreground">Project</dt>
                 <dd>{project}</dd>
                 {thread.environment?.path ? (<><dt className="text-muted-foreground">Folder</dt><dd className="break-all font-mono">{thread.environment?.path}</dd></>) : null}
