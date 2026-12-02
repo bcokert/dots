@@ -5,8 +5,11 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
 
 ## What the marks mean
 
-- **Agent icon:** house = a machine with your own login, briefcase = a work machine, solid terminal = a Host agent, HUD ring = Claire (a machine matching `claireMachines`)
-  (runs directly on a computer). A crown or branch arrow on it marks a lead running a team, or a worker.
+- **Agent icon:** one per kind of agent. HUD ring = Claire (a machine matching `claireMachines`), solid terminal =
+  Personal Claude (a Host agent: runs directly on a computer, name matching `hostMachines`), solid laptop = Vidyard Claude
+  (a Host agent on a work machine, matching `workMachines`), briefcase = Claude Vidyard Pod (a work-login pod), house =
+  the retired personal pod. Old and new machine names both match ("Claude Vidyard Host" and "Vidyard Claude" are the same
+  laptop). A crown or branch arrow on it marks a lead running a team, or a worker.
 - **Groups:** inside a project, sessions sit under a small label with a coloured bar. Each group shows once, as one
   block: Health first, then the others by their first session's start (oldest first), then everything ungrouped.
   Inside a block rows keep bb's order. Every group gets its label, even with one session. Names match loosely (case,
@@ -34,13 +37,14 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
   still holds `doing::` todo claims: it stopped and is parked, not abandoned (it is not "waiting on Bdon"; that is the next mark). Hover: the claimed todos, up to five.
   Claims come from the todo app's API (`/api/claims`), polled every 60 s; with no Access token configured there are no marks.
 - **Needs you:** a session an agent started that is now waiting on Bdon himself (he steers it through its spawner, so the
-  list has to say it is waiting on him). The row stays where it is, nested under its spawner. A 2px primary edge, his
-  person icon (primary, glowing) where the priority icon goes, the title in strong weight 500, and a second line
-  "Needs you · <reason>" so a phone needn't hover. Every 3s the row's background eases up to a light primary wash and back,
-  the icon's glow in step; off under reduced motion. Set with `--priority needs-bdon [--tier 1|2] --reason "<what>"`.
+  list has to say it is waiting on him). The row stays where it is, nested under its spawner. No left bar (that reads
+  as "selected"): his person icon (primary, glowing) where the priority icon goes, the title in strong weight 500, and a
+  second line "Needs you · <reason>" so a phone needn't hover. Every 3s the row's background eases up to a light primary
+  wash and back, the icon's glow in step; on the current session it pulses up from the selected tint, so selection stays
+  visible. Off under reduced motion. Set with `--priority needs-bdon [--tier 1|2] --reason "<what>"`.
   - **Two tiers.** Tier 2 (default, "when I get to it"): the pulse above, no notification. Tier 1 ("get my attention
-    now"): a 1.5s cycle peaking at a 28% wash, a brighter icon glow, a glowing edge, and the second line reads
-    "Needs you now". Under reduced motion neither pulses; tier 1 holds a steady 20% wash so it still reads stronger.
+    now"): a 1.5s cycle peaking at a 28% wash, a solid (not outlined) person with a bigger glow, and the second line
+    reads "▲ Needs you now". Under reduced motion neither pulses; tier 1 holds a steady 20% wash so it still reads stronger.
   - **One push notification, tier 1 only**, goes out on the change into needs-bdon at tier 1 or when a tier 2 mark is raised to
     tier 1 (not on a re-tag, never for tier 2): title
     "<session title>: needs you", body the reason, opening that session. The plugin SDK has no notification call, so
@@ -53,8 +57,11 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
     bb window open.
 - **Phase pips:** a session titled `<job> · phase N` shows one small square per phase in the job's colour. Past
   phases are filled, the current one is open and glows. Hover: "<job>: phase N of M". The title shows just the job name.
-- **Subagents:** a pip per subagent of the latest turn, and a dim row per running one.
-- Header reads "Sessions · <label>", projects stay most-recently-used, and a session's top bar starts with where it runs.
+- **Subagents:** a pip per subagent of the latest turn, and a dim row per running one, with a small nested-square mark
+  (9px, smaller than the agent icon; the cog means an app).
+- Header reads "Sessions" (there is one bb server, so no server label in the list or the top bar), projects stay
+  most-recently-used, and a session's top bar starts with the agent icon and project. The `label` setting, if set,
+  shows only as "Domain" in the card the top-bar chip opens.
 
 ## Where tags come from
 
@@ -69,6 +76,7 @@ All state-derived, nothing from titles except the phase numbers.
 ```bash
 bb session-agents tag [--thread <id>] [--group <name>] [--spawned-by <id>] [--priority urgent|blocking|needs-bdon|none] [--tier 1|2] [--reason <text>]
 bb session-agents show [--thread <id>]
+bb session-agents list [--json] [--needs-bdon]
 bb session-agents tidy [--dry-run]
 ```
 
@@ -76,6 +84,10 @@ bb session-agents tidy [--dry-run]
   caller, so a lead can tag what it starts: `bb session-agents tag --thread <child> --priority blocking --reason "<why>"`.
 - `--group` takes the spelling the group already has (the most used one). Into another group than the session's bb
   parent's, it leaves the nest (above, "Child or sibling") and says so.
+- `list` prints every live (not archived) session with its tags, one per line; `--needs-bdon` keeps only sessions waiting on
+  Bdon. `--json` prints an array of `{"thread","title","group","priority","tier","reason","since","spawnedBy"}`; a field a
+  session doesn't have is left out, `thread` and `title` are always there, and a needs-bdon session always has `tier`
+  (default "2"). `spawnedBy` is the tag, else bb's parent session. Scripts read this, so the shape stays.
 - `tidy` moves every live child tagged into another group than its parent's out of the nest. Idempotent; `--dry-run` lists.
 - Only the options you pass change. `--group ""` clears the group, `--priority none` clears priority, reason and since.
   `needs-bdon` also stores `tier` (default 2, kept on a re-tag) and `since` (ISO time, set on the change into it); `show` prints them. `--tier` only goes with needs-bdon.

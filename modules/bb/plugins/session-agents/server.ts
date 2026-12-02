@@ -12,10 +12,10 @@ export const rpcContract = defineRpcContract({
 
 export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
-    label: { type: "string", label: "Label after \"Sessions\" in the session list, e.g. which server or domain this is (empty: none)", default: "" },
-    workMachines: { type: "string", label: "Machines whose name matches this (regex) get the work icon", default: "work" },
-    hostMachines: { type: "string", label: "Machines whose name matches this (regex) are Host agents and get the solid terminal icon", default: "\\bhost$" },
-    claireMachines: { type: "string", label: "Claire's machines (regex): they get her HUD ring icon, and their top-level sessions read as started by her, others by Bdon", default: "claire" },
+    label: { type: "string", label: "Domain name shown in a session's details card (tap the top-bar chip); not in the session list, there is one bb server (empty: none)", default: "" },
+    workMachines: { type: "string", label: "Machines whose name matches this (regex) are on the work login: a briefcase for a pod, a laptop for a Host agent", default: "vidyard|work" },
+    hostMachines: { type: "string", label: "Machines whose name matches this (regex) are Host agents (solid terminal; solid laptop on a work machine): \"<Machine> Claude\", or the old \"... Host\"", default: "\\bhost$|\\bclaude$" },
+    claireMachines: { type: "string", label: "Claire's machine (regex): it gets her HUD ring icon, and their top-level sessions read as started by her, others by Bdon", default: "claire" },
     todoUrl: { type: "string", label: "Todo app URL (sessions holding todo claims show as parked)", default: "https://todo.bdon.ca" },
     accessClientId: { type: "string", label: "Cloudflare Access service token: client ID", default: "" },
     accessClientSecret: { type: "string", label: "Cloudflare Access service token: client secret", secret: true },
@@ -52,6 +52,18 @@ export default async function plugin(bb: BbPluginApi) {
   };
   const show = (id: string, m: Record<string, unknown> | null | undefined) =>
     `${id}: ${["group", "spawnedBy", "priority", "tier", "reason", "since"].filter((k) => m?.[k] != null).map((k) => `${k}=${JSON.stringify(m![k])}`).join(" ") || "no tags"}\n`;
+
+  // One row of `list`: thread and title always, the tags only when set. Needs-bdon always carries its tier (default 2).
+  const listRow = (thread: string, title: string, m: Meta | undefined) => {
+    const row: Record<string, string> & { thread: string; title: string } = { thread, title };
+    for (const k of ["group", "priority", "tier", "reason", "since", "spawnedBy"] as const) {
+      const v = (m as Record<string, unknown> | undefined)?.[k];
+      if (v != null && String(v).trim()) row[k] = String(v);
+    }
+    if (row.priority === "needs-bdon" && !row.tier) row.tier = "2";
+    return row;
+  };
+  const listTags = (r: Record<string, string>) => ["group", "spawnedBy", "priority", "tier", "reason", "since"].filter((k) => r[k] != null).map((k) => `${k}=${JSON.stringify(r[k])}`).join(" ");
 
   // Needs-bdon marks clear themselves: on Bdon's own next message to the session (after `since`), or when it is archived.
   // The server checks the sessions it knows are marked (seeded from the metadata at start, added by `tag`), because the
@@ -188,6 +200,20 @@ export default async function plugin(bb: BbPluginApi) {
             if (notify) await push(threadId, after?.reason);
             const note = leaving ? `left ${leaving}'s nest: a sibling in its own group, linked back by spawnedBy\n` : "";
             return { exitCode: 0, stdout: show(threadId, after) + note };
+          },
+        }),
+        list: cliCommand({
+          summary: "List every live (not archived) session with its tags",
+          options: {
+            json: { type: "boolean", description: "A JSON array of {thread, title, group, priority, tier, reason, since, spawnedBy}; fields a session doesn't have are left out" },
+            "needs-bdon": { type: "boolean", description: "Only sessions waiting on Bdon (priority needs-bdon)" },
+          },
+          async run({ options }) {
+            const { threads, metas } = await snapshot();
+            // A bb child's spawner is its bb parent, which carries no spawnedBy tag.
+            const rows = [...threads.values()].map((t) => listRow(t.id, t.title, { ...metas.get(t.id), ...(!metas.get(t.id)?.spawnedBy && t.parentThreadId ? { spawnedBy: t.parentThreadId } : {}) })).filter((r) => !options["needs-bdon"] || r.priority === "needs-bdon");
+            if (options.json) return { exitCode: 0, stdout: JSON.stringify(rows) + "\n" };
+            return { exitCode: 0, stdout: rows.length ? rows.map((r) => `${r.thread}  ${JSON.stringify(r.title)}  ${listTags(r)}`.trimEnd()).join("\n") + "\n" : "no sessions\n" };
           },
         }),
         tidy: cliCommand({

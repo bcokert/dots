@@ -62,10 +62,15 @@ dashboard gets fixed.
   in a stable order (slot, creation): teal, cyan, blue, violet, magenta, gold, then slate for the seventh and
   everyone after. Never cycle: two members in one hue read as one. Past seven, the name carries identity. Same rule
   as a goal: the accent colours only the member's square, segment and swatch, never a meter or a status.
-- **Agents are told apart by icon; in a chat, also by colour** (the `--cl-agent-*` row above, Bdon 2026-11-26: he mixed up sessions): house (a pod on Bdon's personal login), briefcase (work login), HUD ring (Claire, his chief of staff),
-  solid terminal (a Host agent), a person (Bdon), a cog (an app); crown = lead, branch = worker. Icons stay
-  `--cl-agent` (neutral). A live claim glows `--cl-live`. One copy of the icons (the spec's SVG masks), used by
-  every surface.
+- **Agents are told apart by icon; in a chat, also by colour** (the `--cl-agent-*` row above, Bdon 2026-11-26: he mixed up sessions): one icon per kind of agent, never shared: HUD ring (Claire, his chief of staff), solid terminal (Personal Claude, the
+  Host agent on the Clarity host), solid laptop (Vidyard Claude, the Host agent on the work laptop: the terminal's
+  window on a laptop's base), briefcase (Claude Vidyard Pod, the work-login pod, until it has its own name), house
+  (retired: the old personal pod, kept so its old todos and sessions still draw), a person (Bdon), a cog (an app).
+  Roles are small marks on an icon: crown = lead, branch = worker (a lead's child session). A **subagent** (a Claude Code
+  Agent-tool delegation, not a session) has its own mark, a square with a smaller one inside it, 9px against the agent
+  icon's 14, dimmer, indented under its lead's row and never alone: part of its lead's work. Machines are matched by
+  name, old and new both (`Claude Vidyard Host` and `Vidyard Claude` draw the same laptop). Icons stay `--cl-agent`
+  (neutral). A live claim glows `--cl-live`. One copy of the icons (the spec's SVG masks), used by every surface.
 - **Contrast floor**: text is at least 4.5:1 on the lightest surface it sits on (`--cl-text-muted` is that floor).
   Text on a bright fill uses `--cl-on-bright`, except on a rank bar: there its names and value stay light and carry a
   dark halo (`--cl-halo`), which sets their contrast wherever the fill ends.
@@ -122,7 +127,7 @@ loaded from a font CDN: a third-party request on every view, and broken offline.
 | Focus | 2px `--cl-focus` outline, 2px offset, keyboard only (`:focus-visible`) |
 | Disabled | 35% opacity, no pointer |
 | Live (in flight) | its chip tinted and glowing `--cl-live`; where only a mark fits (a card's row), the icon alone lit in `--cl-live` with a soft glow, never a filled box |
-| Needs you (a session list row waiting on Bdon) | a 2px `--cl-primary` edge down the left, no wash at rest (a tint reads as selection); his person icon in `--cl-primary` with a soft glow; title `--cl-text-strong` weight 500; a second line, "Needs you" in `--cl-primary` weight 500 then " · reason" in `--cl-text-subtle` 12px with ellipsis, so it reads without hover. It pulses (see Motion). Two tiers: 2 "when I get to it" is the above; 1 "get my attention now" pulses faster and brighter, the edge glows (`box-shadow` 6px `--cl-primary`), and the line reads "Needs you now". Under reduced motion tier 1 holds a steady 20% `--cl-primary` wash so it still reads stronger |
+| Needs you (a session list row waiting on Bdon) | **no left edge**: a bar down the left reads as "selected" (and as his own chat turn), and this row is neither. It says it with his person icon in `--cl-primary` with a soft glow; title `--cl-text-strong` weight 500; a second line, "Needs you" in `--cl-primary` weight 500 then " · reason" in `--cl-text-subtle` 12px with ellipsis, so it reads without hover. It pulses (see Motion) from the row's own rest, which is nothing, or the selected tint when it is the current session, so selection never disappears under the pulse. Two tiers, told apart by shape and brightness as well as speed: 2 "when I get to it" is the above; 1 "get my attention now" pulses faster and higher, the person is solid (not outlined) with a bigger glow, and the line reads "▲ Needs you now" (the status glyph, Data: a priority someone set, shape plus `--cl-text-strong`; never red, which is for broken things, or amber, which wobbles). Under reduced motion tier 1 holds a steady 20% `--cl-primary` wash (32% when selected) so it still reads stronger |
 | Saving | a status square: `--cl-good` saved, `--cl-wobble` syncing, `--cl-attention` error |
 | Dragging | the item at 30%; the ghost on `--cl-panel-3` with a `--cl-info` edge; a 2px `--cl-info` drop line; drop-into = a `--cl-info` tint with a 1px edge (drag states are the one place an edge appears inside a panel: they last a second) |
 | Error | a toast: `--cl-attention-surface` with a `--cl-attention` edge |
@@ -331,8 +336,9 @@ shows up. **A kind sets only its thresholds**: where each tier above the floor s
   fade.
 - Living tiers (plasma, reality) animate slowly; nothing else moves on its own, with two exceptions: a busy thing
   pulses once a second while it waits on an answer (States), and a session waiting on Bdon pulses, ease-in-out, with no flat stretches: tier 2 every 3s (the row's background up to a 16% `--cl-primary`
-  tint and back, the icon's glow 2px to 6px in step), tier 1 every 1.5s up to 28% and glow 6px to 10px. Both stop under
-  reduced motion (tier 1 then holds a steady 20% tint).
+  tint and back, the icon's glow 2px to 6px in step), tier 1 every 1.5s up to 28% and glow 6px to 10px. On the selected
+  row the same pulse runs from its 18% tint up to 30% (tier 2) or 42% (tier 1). Both stop under reduced motion (tier 1
+  then holds a steady 20% tint, 32% when selected).
 - `prefers-reduced-motion: reduce` turns all of it off.
 
 ## Phone

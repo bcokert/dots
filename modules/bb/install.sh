@@ -8,14 +8,15 @@
 #
 # ~/.config/dots/bb.env (one per computer, never committed; for values too private for this public repo; set one
 # with modules/bb/set-env.sh KEY VALUE "why"):
-#   BB_SESSION_LABEL=...   label after "Sessions" in the session list (default: DOTS_BB_LABEL from the type)
+#   BB_SESSION_LABEL=...   domain name in a session's details card, not the session list (default: DOTS_BB_LABEL from the type)
 #   BB_WORK_MACHINES=...   regex (any case) over bb machine names (bb's "machine" = where a session runs on this bb
-#                          server, e.g. a second Claude login on the same computer): matches get session-agents'
-#                          work icon (default: "work")
+#                          server, e.g. a second Claude login on the same computer): matches are on the work login
+#                          (session-agents' briefcase for a pod, laptop for a Host agent) (default: "vidyard|work")
 #   BB_HOST_MACHINES=...   regex (any case) over bb machine names: Host agents (run directly on a computer, e.g.
-#                          "Claude Personal Host"), which get session-agents' solid terminal icon (default: "\bhost$")
+#                          "Personal Claude", or the old "Claude Personal Host"), which get session-agents' solid
+#                          terminal icon (default: "\bhost$|\bclaude$"; both old and new names match)
 #   BB_MACHINE_NAME=...    name of this bb server's own machine, the agent that runs directly on this computer, e.g.
-#                          "Claude <account> Host" (default: leave bb's name alone)
+#                          "<Machine> Claude" (default: leave bb's name alone)
 #   BB_ACCESS_CLIENT_ID=...      this computer's Cloudflare Access service token, given to every plugin that talks
 #   BB_ACCESS_CLIENT_SECRET=...  to an app behind Access (plugins with accessClientId / accessClientSecret settings)
 #   BB_PLUGINS_OFF=...     built-in plugins to keep disabled, space-separated (default: environment-git-worktree)
@@ -126,10 +127,10 @@ plugin_setting() { # PLUGIN KEY VALUE
 }
 changed=0
 plugin_setting session-agents label "${BB_SESSION_LABEL:-${DOTS_BB_LABEL:-}}" && changed=1
-plugin_setting session-agents workMachines "${BB_WORK_MACHINES:-work}" && changed=1
-plugin_setting session-agents hostMachines "${BB_HOST_MACHINES:-\bhost\$}" && changed=1
+plugin_setting session-agents workMachines "${BB_WORK_MACHINES:-vidyard|work}" && changed=1
+plugin_setting session-agents hostMachines "${BB_HOST_MACHINES:-\bhost\$|\bclaude\$}" && changed=1
 (( changed )) && bbc plugin reload session-agents >/dev/null
-ok "session-agents: label \"${BB_SESSION_LABEL:-${DOTS_BB_LABEL:-}}\", work machines /${BB_WORK_MACHINES:-work}/, host machines /${BB_HOST_MACHINES:-\bhost\$}/"
+ok "session-agents: label \"${BB_SESSION_LABEL:-${DOTS_BB_LABEL:-}}\", work machines /${BB_WORK_MACHINES:-vidyard|work}/, host machines /${BB_HOST_MACHINES:-\bhost\$|\bclaude\$}/"
 
 # 2c. Third-party plugin settings.
 #   genui webLookups off: with it on, any https image a reply's UI names is fetched by this bb server, with no tool

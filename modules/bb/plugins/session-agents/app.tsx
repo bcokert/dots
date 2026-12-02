@@ -1,17 +1,18 @@
 // session-agents: makes bb say which agent each session runs on, and labels the session list.
-//   - Each session's provider icon (e.g. the Claude mark) becomes its agent's: a house for a machine with your
-//     own login, a briefcase for a work machine (name matching the workMachines setting). Host agents (name
-//     matching hostMachines, e.g. "Claude Personal Host": they run directly on a computer and can see all of it)
-//     get a solid terminal badge in the same colour instead, so they stand out from the pods. It's looked up from
-//     the thread's environment's machine, in the sidebar and in the phone's "Recent" list. Claire (a machine
-//     matching claireMachines) gets her own: a HUD ring, a segmented ring around a solid core.
-//   - The session list header reads "Sessions · <label>" instead of "Threads"; "New thread" reads "New session".
+//   - Each session's provider icon (e.g. the Claude mark) becomes its agent's, one icon per kind of agent: Claire (a
+//     machine matching claireMachines) a HUD ring; a Host agent (name matching hostMachines: "Personal Claude",
+//     "Vidyard Claude", the old "Claude Personal Host": they run directly on a computer and can see all of it) a
+//     solid terminal, or a solid laptop when it's on a work machine (workMachines); a pod a briefcase (the work pod)
+//     or a house (the retired personal one). It's looked up from the thread's environment's machine, in the
+//     sidebar and in the phone's "Recent" list.
+//   - The session list header reads "Sessions" instead of "Threads"; "New thread" reads "New session". There is one
+//     bb server, so no server label anywhere in the list.
 //   - Projects stay in most-recently-used order: the project with the newest session moves to the top.
-//   - A session's top bar starts with where it runs: server label, agent icon, project, then the title. Tap any of
-//     them for a card with the full names.
+//   - A session's top bar starts with where it runs: agent icon, project, then the title. Tap it for a card with the
+//     full names (and the label setting, if one is set).
 //   - Subagents (Claude Code Agent-tool delegations) of a running session show briefly: a pip beside its title per
 //     subagent of the latest turn (pulsing while running, green done, red failed; fading out after the turn ends),
-//     and a small dim indented row per running one with a cog icon, its description and model. They are
+//     and a small dim indented row per running one with a small subagent mark, its description and model. They are
 //     read from the thread's timeline every ~4 s, only for threads that are running; not clickable as threads.
 //   - Chat turns say which agent wrote them: data-sa-from=<kind> on each timeline row an agent wrote (the session's
 //     replies, a spawned session's first prompt, messages from other sessions). The Clarity theme colours them.
@@ -42,14 +43,17 @@ const BRIEFCASE = svg("<rect x='2.5' y='7' width='19' height='13.5' rx='1.5'/><p
 // ">_" prompt cut out of it.
 // Claire, Bdon's chief of staff: a segmented ring around a solid core (Bdon 2026-11-26).
 const RING = svg("<path d='M12 2.5a9.5 9.5 0 0 1 8.2 4.7M21.4 12a9.5 9.5 0 0 1-4.7 8.2M12 21.5a9.5 9.5 0 0 1-8.2-4.7M2.6 12a9.5 9.5 0 0 1 4.7-8.2'/><circle cx='12' cy='12' r='4.2' fill='black'/>");
+// A Host agent on a work machine: the same solid window, on a laptop's base, so the two Hosts differ by shape.
+const LAPTOP = svg("<defs><mask id='q'><rect width='24' height='24' fill='white'/><path d='M7.5 8l3 2.5-3 2.5M12.5 13.5H16.5' stroke='black'/></mask></defs><rect x='3.5' y='3.5' width='17' height='12.5' rx='2.5' fill='black' stroke='none' mask='url(#q)'/><rect x='1' y='18' width='22' height='3' rx='1.5' fill='black' stroke='none'/>");
 const TERMINAL = svg("<defs><mask id='p'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3 2.5-3 2.5M12.5 15H17' stroke='black'/></mask></defs><rect x='1.5' y='3.5' width='21' height='17' rx='3.5' fill='black' stroke='none' mask='url(#p)'/>");
 
 // Role marks (see .sa-role below): drawn bolder so they read at 10px.
 const CROWN = svg("<path d='M3 18h18M4 15 2.5 6.5l5.5 4L12 4l4 6.5 5.5-4L20 15z' fill='black'/>");
 const BRANCH = svg("<path d='M5 3v8a5 5 0 0 0 5 5h9' stroke-width='3'/><path d='m15 12 4 4-4 4' stroke-width='3'/>");
 
-// A small cog: a subagent is machinery working for its lead, not an agent of its own.
-const COG = svg("<circle cx='12' cy='12' r='3.2' stroke-width='2.6'/><path d='M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1' stroke-width='2.8'/>");
+// A subagent (a Claude Code Agent-tool delegation): a square with a smaller one inside it, a part of its lead's work, not
+// an agent of its own. Drawn smaller (9px) and dimmer than the agent icon. The cog is taken: it means an app.
+const SUBAGENT = svg("<rect x='3' y='3' width='18' height='18' rx='3.5' stroke-width='2.8'/><rect x='10' y='10' width='7' height='7' rx='1.5' fill='black' stroke='none'/>");
 
 // Health: a pulse line. Priority: a stop octagon (blocking) and a zap (urgent).
 const PULSE = svg("<path d='M2 12h4l3-8 5 16 3-8h5'/>");
@@ -58,6 +62,7 @@ const OCTAGON = svg("<path d='M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z'/><path d='M
 const HOURGLASS = svg("<path d='M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2'/>");
 // Needs Bdon: his own person icon (a session that an agent started and that now waits on him, not on its spawner).
 const PERSON = svg("<circle cx='12' cy='7.5' r='4'/><path d='M4 21c0-4.6 3.6-7.5 8-7.5s8 2.9 8 7.5'/>");
+const PERSON_SOLID = svg("<circle cx='12' cy='7.5' r='4' fill='black'/><path d='M4 21c0-4.6 3.6-7.5 8-7.5s8 2.9 8 7.5z' fill='black'/>");
 const ZAP = svg("<path d='M13 2.5 4.5 13.5H12l-1 8 8.5-11H12z'/>");
 
 const ACCENTS = ["teal", "cyan", "blue", "violet", "magenta", "gold", "slate"];
@@ -71,7 +76,7 @@ const CSS = `
 [data-sa-agent="personal"], [data-sa-header-agent="personal"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${HOUSE}; }
 [data-sa-agent="work"], [data-sa-header-agent="work"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${BRIEFCASE}; }
 [data-sa-agent="personal-host"], [data-sa-header-agent="personal-host"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${TERMINAL}; }
-[data-sa-agent="work-host"], [data-sa-header-agent="work-host"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${TERMINAL}; }
+[data-sa-agent="work-host"], [data-sa-header-agent="work-host"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${LAPTOP}; }
 [data-sa-agent="claire"], [data-sa-header-agent="claire"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); --sa-icon: ${RING}; }
 [data-sa-header-agent] { display: inline-flex; }
 /* Role mark, bottom-right of the agent icon: a crown is a lead (owns the job), a branch arrow is a worker (a lead's
@@ -85,10 +90,7 @@ const CSS = `
 .sa-role { display: inline-block; width: 12px; height: 12px; background-color: var(--cl-agent, currentColor); }
 /* Phones: drop the separators so the session title keeps more room. */
 @media (max-width: 480px) { [data-sa-header] .sa-sep { display: none; } [data-sa-header] .sa-project { max-width: 5.5rem; } }
-.sa-server { color: var(--sa-server); }
-.sa-label { margin-left: 6px; font-weight: 500; color: var(--sa-label); }
-.sa-label::before { content: "· "; color: var(--muted-foreground, currentColor); font-weight: 400; }
-/* Subagents: pips beside the title, and dim indented rows under it while they run. The cog icon (not a dot: dots
+/* Subagents: pips beside the title, and dim indented rows under it while they run. The small subagent mark (not a dot: dots
    read as online/offline) is in the lead agent's colour; the whole block says "working for the lead". */
 .sa-subs[data-k="personal"], .sa-pips[data-k="personal"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
 .sa-subs[data-k="work"], .sa-pips[data-k="work"] { --sa-agent: var(--cl-agent, var(--muted-foreground, gray)); }
@@ -104,8 +106,8 @@ const CSS = `
 .sa-subs { display: flex; flex-direction: column; margin: 0 0 2px 17px; padding-left: 7px; border-left: 1px solid var(--cl-line, var(--border, rgba(128,128,128,.3))); }
 li.sa-subs { margin: -6px 0 6px 25px; list-style: none; }
 .sa-sub { display: flex; align-items: center; gap: 5px; min-width: 0; height: 18px; font-size: 11px; line-height: 1; color: var(--muted-foreground, gray); opacity: .85; cursor: default; }
-.sa-sub::before { content: ""; width: 11px; height: 11px; flex: none; background-color: var(--sa-agent, currentColor);
-  -webkit-mask: ${COG} center / contain no-repeat; mask: ${COG} center / contain no-repeat; }
+.sa-sub::before { content: ""; width: 9px; height: 9px; flex: none; background-color: var(--sa-agent, currentColor);
+  -webkit-mask: ${SUBAGENT} center / contain no-repeat; mask: ${SUBAGENT} center / contain no-repeat; }
 .sa-sub-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 /* Jobs: phases of one job light up together on hover (flat, no radius); the pips carry the job's colour. */
 [data-sa-job][data-sa-hot] { background-color: color-mix(in srgb, var(--sa-job) 14%, transparent) !important; }
@@ -152,27 +154,34 @@ li.sa-subs { margin: -6px 0 6px 25px; list-style: none; }
   -webkit-mask: var(--sa-prio-icon) center / contain no-repeat; mask: var(--sa-prio-icon) center / contain no-repeat; }
 .sa-wait { width: 13px; height: 13px; flex: none; margin-left: 6px; align-self: center; pointer-events: auto; background-color: var(--muted-foreground, gray);
   -webkit-mask: ${HOURGLASS} center / contain no-repeat; mask: ${HOURGLASS} center / contain no-repeat; }
-/* Needs Bdon: a 2px primary edge (no wash at rest: a tint would read as selection), his person icon lit and glowing,
-   and the ask on a second line (phones have no hover). Every 3s the row eases up to a light wash and back; the glow
-   pulses in step. Off under reduced motion. */
-[data-sa-you] { position: relative; height: auto !important; min-height: calc(var(--bb-sidebar-row-height, 28px) + 16px); padding-bottom: 16px; box-sizing: border-box; animation: sa-wait 3s ease-in-out infinite; }
+/* Needs Bdon: his person icon lit and glowing where the priority icon goes, the title strong, and the ask on a second
+   line (phones have no hover). No left bar: a bar down the left reads as "selected", and needs-you is not. The row eases between --sa-lo and --sa-hi (every 3s; tier 1 every 1.5s, higher), the icon's
+   glow in step. A selected row rests on its own tint (--cl-selected) and pulses up from there, so the selection
+   never disappears under the animation (an animated background-color beats the theme's selected rule). Tier 1 differs
+   by shape as well as speed: a solid person and a ▲ before "Needs you now" (status glyph: shape plus brightness).
+   Off under reduced motion. */
+[data-sa-you] { --sa-lo: transparent; --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 16%, transparent);
+  position: relative; height: auto !important; min-height: calc(var(--bb-sidebar-row-height, 28px) + 16px); padding-bottom: 16px; box-sizing: border-box; animation: sa-wait 3s ease-in-out infinite; }
+[data-sa-you="1"] { --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 28%, transparent); }
+[data-sa-you].bb-sidebar-selected-row { --sa-lo: var(--cl-selected, color-mix(in srgb, var(--primary, dodgerblue) 18%, transparent)); --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 30%, transparent); }
+[data-sa-you="1"].bb-sidebar-selected-row { --sa-hi: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 42%, transparent); }
 [data-sa-you] .bb-thread-title { color: var(--cl-text-strong, var(--foreground)); font-weight: 500; }
-.sa-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--cl-primary, var(--primary, dodgerblue)); pointer-events: none; }
 .sa-ask { position: absolute; right: 8px; bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--cl-text-12, 12px); line-height: 16px;
   color: var(--cl-text-subtle, var(--muted-foreground, gray)); pointer-events: none; }
 .sa-ask b { font-weight: 500; color: var(--cl-primary, var(--primary, dodgerblue)); }
+.sa-ask i { font: 700 var(--cl-text-10, 10px)/1 var(--cl-font-mono, ui-monospace, monospace); font-style: normal; margin-right: 4px; color: var(--cl-text-strong, var(--foreground)); }
 .sa-me { width: 14px; height: 14px; flex: none; margin-left: 6px; align-self: center; pointer-events: auto; background-color: var(--cl-primary, var(--primary, dodgerblue));
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 70%, transparent)); animation: sa-me 3s ease-in-out infinite;
   -webkit-mask: ${PERSON} center / contain no-repeat; mask: ${PERSON} center / contain no-repeat; }
-@keyframes sa-wait { 0%, 100% { background-color: transparent; } 50% { background-color: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 16%, transparent); } }
+@keyframes sa-wait { 0%, 100% { background-color: var(--sa-lo); } 50% { background-color: var(--sa-hi); } }
 @keyframes sa-me { 0%, 100% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 50%, transparent)); } 50% { filter: drop-shadow(0 0 6px var(--cl-primary, var(--primary, dodgerblue))); } }
-/* Tier 1 (get my attention now): twice as often, brighter, and the edge glows. */
-[data-sa-you="1"] { animation-name: sa-wait1; animation-duration: 1.5s; }
-[data-sa-you="1"] .sa-me { animation-name: sa-me1; animation-duration: 1.5s; }
-[data-sa-you="1"] .sa-bar { box-shadow: 0 0 6px var(--cl-primary, var(--primary, dodgerblue)); }
-@keyframes sa-wait1 { 0%, 100% { background-color: transparent; } 50% { background-color: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 28%, transparent); } }
+/* Tier 1 (get my attention now): twice as often, higher, a solid person with a bigger glow. */
+[data-sa-you="1"] { animation-duration: 1.5s; }
+[data-sa-you="1"] .sa-me { animation-name: sa-me1; animation-duration: 1.5s; -webkit-mask-image: ${PERSON_SOLID}; mask-image: ${PERSON_SOLID}; }
 @keyframes sa-me1 { 0%, 100% { filter: drop-shadow(0 0 6px var(--cl-primary, var(--primary, dodgerblue))); } 50% { filter: drop-shadow(0 0 10px var(--cl-primary, var(--primary, dodgerblue))); } }
-@media (prefers-reduced-motion: reduce) { [data-sa-you], [data-sa-you] .sa-me, .sa-me { animation: none; } [data-sa-you="1"] { background-color: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 20%, transparent); } }
+@media (prefers-reduced-motion: reduce) { [data-sa-you], [data-sa-you] .sa-me, .sa-me { animation: none; }
+  [data-sa-you="1"] { background-color: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 20%, transparent); }
+  [data-sa-you="1"].bb-sidebar-selected-row { background-color: color-mix(in srgb, var(--cl-primary, var(--primary, dodgerblue)) 32%, transparent); } }
 [data-sa-prio="blocking"] .sa-prio { --sa-prio-icon: ${OCTAGON}; }
 [data-sa-prio="urgent"] .sa-prio { --sa-prio-icon: ${ZAP}; }
 /* Phased titles show only the job name: the original text is zeroed and the short one is drawn from the attribute, so
@@ -190,8 +199,12 @@ type Agent = { kind: Kind; name: string };
 const pattern = (value: unknown, fallback: string) => {
   try { return new RegExp(String(value || fallback), "i"); } catch { return new RegExp(fallback, "i"); }
 };
-const HOST_DEFAULT = "\\bhost$";
-/** A machine name -> its agent kind: Claire's own, else whose login (work or personal) and whether it's a Host agent. */
+const HOST_DEFAULT = "\\bhost$|\\bclaude$"; // old "<Claude> <login> Host" names, and the new "<Machine> Claude"
+const WORK_DEFAULT = "vidyard|work";
+/** A machine name -> its agent kind: Claire's own, else whose login (work or personal) and whether it's a Host agent.
+ * Old and new names both map: "Claude Vidyard Host" and "Vidyard Claude" are work-host, "Claude Vidyard Pod" is work,
+ * "Claire Personal Pod" and "Claire" are claire, "Claude Personal Host" and "Personal Claude" are personal-host, and the
+ * retired "Claude Personal Pod" stays a harmless personal (house). */
 const kindOf = (name: string, work: RegExp, host: RegExp, claire: RegExp): Kind =>
   claire.test(name) ? "claire" : `${work.test(name) ? "work" : "personal"}${host.test(name) ? "-host" : ""}` as Kind;
 
@@ -294,19 +307,16 @@ function SessionAgents() {
     bump.current();
   }, [threads, projects]);
   const clairePattern = String(values?.claireMachines || "claire");
-  const label = String(values?.label ?? "");
-  const workPattern = String(values?.workMachines ?? "work");
+  const workPattern = String(values?.workMachines || WORK_DEFAULT);
   const hostPattern = String(values?.hostMachines || HOST_DEFAULT);
 
   useEffect(() => {
-    const work = pattern(workPattern, "work");
+    const work = pattern(workPattern, WORK_DEFAULT);
     const hostRe = pattern(hostPattern, HOST_DEFAULT);
     const claireRe = pattern(clairePattern, "claire");
-    // The domain word is neutral: the word names the domain, and green means done (Bdon 2026-11-26).
-    const labelColor = "var(--cl-text-subtle, var(--muted-foreground))";
     const style = document.createElement("style");
     style.dataset.sessionAgents = "";
-    style.textContent = CSS + `.sa-label { --sa-label: ${labelColor}; }`;
+    style.textContent = CSS;
     document.head.append(style);
 
     // thread id -> environment id, cached only once its host is known. A new session's environment lands a moment
@@ -383,28 +393,17 @@ function SessionAgents() {
         schedule();
       }, () => undefined);
 
+    // "Threads" -> "Sessions", "New thread" -> "New session". No server label: there is one bb server.
     const relabel = () => {
       for (const el of document.querySelectorAll<HTMLElement>('span[title="Threads"], span[data-sa-sessions]')) {
-        if (el.dataset.saSessions === label) continue;
-        el.dataset.saSessions = label;
-        el.title = label ? `Sessions · ${label}` : "Sessions";
-        el.replaceChildren(document.createTextNode("Sessions"), ...(label ? [Object.assign(document.createElement("span"), { className: "sa-label", textContent: label })] : []));
+        if (el.dataset.saSessions !== undefined) continue;
+        el.dataset.saSessions = "";
+        el.title = "Sessions";
+        el.textContent = "Sessions";
       }
       for (const el of document.querySelectorAll<HTMLElement>("span, div")) {
         if (el.childElementCount === 0 && el.textContent === "New thread") el.textContent = "New session";
       }
-      // The domain label also goes where every layout shows it: the sidebar's "New session" button (the "Threads"
-      // header is gone when the list is organised by project) and the phone home screen's "Recent" heading.
-      const tag = (el: HTMLElement) => {
-        if (el.dataset.saLabeled === label && (!label || el.querySelector(":scope > .sa-label"))) return;
-        el.dataset.saLabeled = label;
-        el.querySelector(":scope > .sa-label")?.remove();
-        if (label) el.append(Object.assign(document.createElement("span"), { className: "sa-label", textContent: label }));
-      };
-      for (const el of document.querySelectorAll<HTMLElement>("[data-sidebar-header-slot] span")) {
-        if (el.dataset.saLabeled !== undefined || (el.childElementCount === 0 && el.textContent === "New session")) tag(el);
-      }
-      for (const el of document.querySelectorAll<HTMLElement>("[data-root-compose-mobile-recents] h2")) tag(el);
     };
     // Pips beside a row's title and named rows under it. `host` is where the rows go (after the row, or in the
     // phone's <li>); `titleEl` is what the pips follow.
@@ -602,9 +601,9 @@ function SessionAgents() {
           el.setAttribute("aria-label", tip);
           (titleEl.parentElement!.querySelector(":scope > .sa-phase") ?? titleEl).after(el);
         }
-        // Needs Bdon: edge, person icon, second line. Cleared by the server (server.ts), so this only draws what is tagged.
+        // Needs Bdon: person icon, second line. Cleared by the server (server.ts), so this only draws what is tagged.
         const you = m?.priority === "needs-bdon";
-        for (const el of row.querySelectorAll(":scope .sa-me, :scope .sa-bar, :scope .sa-ask")) el.remove();
+        for (const el of row.querySelectorAll(":scope .sa-me, :scope .sa-ask")) el.remove();
         if (you && titleEl) {
           const tier = m?.tier === "1" || String(m?.tier) === "1" ? "1" : "2";
           row.dataset.saYou = tier;
@@ -617,10 +616,11 @@ function SessionAgents() {
           (titleEl.parentElement!.querySelector(":scope > .sa-phase") ?? titleEl).after(me);
           const ask = document.createElement("span");
           ask.className = "sa-ask";
+          if (now) ask.append(Object.assign(document.createElement("i"), { textContent: "\u25b2" }));
           ask.append(Object.assign(document.createElement("b"), { textContent: label }), why ? ` \u00b7 ${why}` : "");
           ask.title = tip;
           ask.style.left = `${Math.max(0, Math.round(titleEl.getBoundingClientRect().left - row.getBoundingClientRect().left))}px`;
-          row.append(Object.assign(document.createElement("span"), { className: "sa-bar" }), ask);
+          row.append(ask);
         } else delete row.dataset.saYou;
         row.querySelector(":scope .sa-wait")?.remove();
         const t = roles.current.get(id);
@@ -810,7 +810,7 @@ function SessionAgents() {
       clearInterval(subTimer);
       document.removeEventListener("pointerover", hover);
       document.removeEventListener("pointerleave", hover, true);
-      for (const el of document.querySelectorAll(".sa-pips, [data-sa-block], .sa-phase, .sa-prio, .sa-wait, .sa-spawn, .sa-me, .sa-bar, .sa-ask, .sa-from")) el.remove();
+      for (const el of document.querySelectorAll(".sa-pips, [data-sa-block], .sa-phase, .sa-prio, .sa-wait, .sa-spawn, .sa-me, .sa-ask, .sa-from")) el.remove();
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-you]")) delete el.dataset.saYou;
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-order], [data-sa-gh], [data-sa-depth]")) clearItem(el);
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-section]")) delete el.dataset.saSection;
@@ -821,17 +821,13 @@ function SessionAgents() {
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-short]")) unshorten(el);
       style.remove();
       for (const el of document.querySelectorAll<HTMLElement>("[data-sa-agent]")) { delete el.dataset.saAgent; delete el.dataset.saRole; }
-      for (const el of document.querySelectorAll<HTMLElement>("[data-sa-labeled]")) {
-        delete el.dataset.saLabeled;
-        el.querySelector(":scope > .sa-label")?.remove();
-      }
       for (const el of document.querySelectorAll<HTMLElement>("span[data-sa-sessions]")) {
         delete el.dataset.saSessions;
         el.title = "Threads";
         el.textContent = "Threads";
       }
     };
-  }, [sdk, label, workPattern, hostPattern, clairePattern]);
+  }, [sdk, workPattern, hostPattern, clairePattern]);
 
   return null;
 }
@@ -866,10 +862,8 @@ function ProjectOrder() {
   return null;
 }
 
-const DOMAIN_COLOR = "var(--cl-text-subtle, var(--muted-foreground))"; // neutral, like the sidebar label
-
 /**
- * The session's top bar, before its title: "<server> · <agent icon> <folder> <project> /". bb has no slot there, so
+ * The session's top bar, before its title: "<agent icon> <folder> <project> /". bb has no slot there, so
  * this keeps a node at the start of the title row in bb's header (like the code-block and icon decorations) and
  * renders into it. No thread, no header, or bb's markup changed: nothing is added and the plain title stays.
  */
@@ -922,10 +916,10 @@ function SessionHeader() {
 
   const thread = threads.find((t) => t.id === threadId);
   if (!slot || !thread) return null;
-  const work = pattern(values?.workMachines, "work");
-  const label = String(values?.label ?? "") || "server";
+  const work = pattern(values?.workMachines || WORK_DEFAULT, WORK_DEFAULT);
+  const label = String(values?.label ?? "").trim(); // shown in the details card only
   const host = thread.host?.name ?? null;
-  const kind = host ? kindOf(host, work, pattern(values?.hostMachines, HOST_DEFAULT), pattern(values?.claireMachines, "claire")) : null;
+  const kind = host ? kindOf(host, work, pattern(values?.hostMachines || HOST_DEFAULT, HOST_DEFAULT), pattern(values?.claireMachines, "claire")) : null;
   const project = projects.find((p) => p.id === thread.projectId)?.name ?? "project";
   const active = servers?.servers?.find((x) => x.active); // null outside bb Desktop and the mobile app
   const server = active ? { name: active.name, host: active.origin.replace(/^https?:\/\//, "") } : null;
@@ -937,7 +931,7 @@ function SessionHeader() {
     const a = document.querySelector<HTMLElement>(`a[data-sidebar-thread-id="${id}"]`);
     if (a) a.click(); else if (href) location.assign(href);
   };
-  const summary = `Domain ${label}, agent ${host ?? "unknown"}, project ${project}, ${info.tip}`;
+  const summary = `Agent ${host ?? "unknown"}, project ${project}, ${info.tip}`;
 
   return (
     <>
@@ -950,10 +944,7 @@ function SessionHeader() {
           aria-label={summary}
           aria-expanded={open}
           className="mr-1.5 flex cursor-pointer items-center gap-1.5 rounded-sm px-1 py-0.5 text-sm hover:bg-state-hover"
-          style={{ ["--sa-server" as string]: DOMAIN_COLOR }}
         >
-          <span className="sa-server font-medium">{label}</span>
-          <span className="sa-sep text-muted-foreground">·</span>
           {kind ? <span data-sa-header-agent={kind} /> : null}
           <Icon name="Folder" fallback="Folder" className="size-3.5 text-muted-foreground" aria-hidden />
           <span className="sa-project max-w-[9rem] truncate">{project}</span>
@@ -972,12 +963,11 @@ function SessionHeader() {
               style={{ top: rect.bottom + 6, left: Math.max(8, Math.min(rect.left, window.innerWidth - 272)) }}
             >
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-                <dt className="text-muted-foreground">Domain</dt>
-                <dd>{label}</dd>
+                {label ? (<><dt className="text-muted-foreground">Domain</dt><dd>{label}</dd></>) : null}
                 <dt className="text-muted-foreground">Server</dt>
                 <dd>{server ? <>{server.name} <span className="text-muted-foreground">· {server.host}</span></> : location.host}</dd>
                 <dt className="text-muted-foreground">Agent</dt>
-                <dd>{host ?? "unknown"}{kind ? <span className="text-muted-foreground"> · {kind.startsWith("work") ? "work login" : "personal login"}{kind.endsWith("-host") ? ", on the host" : ", in a pod"}</span> : null}</dd>
+                <dd>{host ?? "unknown"}{kind ? <span className="text-muted-foreground"> · {kind.startsWith("work") ? "work login" : "personal login"}{kind === "claire" ? ", Claire's pod" : kind.endsWith("-host") ? ", Host agent" : ", in a pod"}</span> : null}</dd>
                 <dt className="text-muted-foreground">Project</dt>
                 <dd>{project}</dd>
                 {thread.environment?.path ? (<><dt className="text-muted-foreground">Folder</dt><dd className="break-all font-mono">{thread.environment?.path}</dd></>) : null}
