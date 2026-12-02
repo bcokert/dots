@@ -66,13 +66,14 @@ function Check({ done, blue, live, sm }: { done: boolean; blue?: boolean; live?:
 
 // --- Who: owner, claim, added by, problems (the todo app's README, "Who does what"). The same chips as the life
 // dashboard's who(item, size) in clarity-todo web/life.html, with bb's session icons and colours copied from the
-// session-agents plugin: house = personal pod, briefcase = work pod, solid terminal = a Host agent, HUD ring = Claire, crown = lead,
+// session-agents plugin: house = a retired pod, briefcase = work pod, solid terminal = Personal Claude, laptop = Vidyard Claude, HUD ring = Claire, crown = lead,
 // branch arrow = worker. Keep all three in step. Sizes: "row" (list rows) and "full" (a chat chip's details).
 const svg = (body: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>${body}</svg>`)}")`;
 const WHO_ICONS: Record<string, string> = {
   ring: "<path d='M12 2.5a9.5 9.5 0 0 1 8.2 4.7M21.4 12a9.5 9.5 0 0 1-4.7 8.2M12 21.5a9.5 9.5 0 0 1-8.2-4.7M2.6 12a9.5 9.5 0 0 1 4.7-8.2'/><circle cx='12' cy='12' r='4.2' fill='black'/>",
   house: "<path d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/>",
+  laptop: "<rect x='4' y='4.5' width='16' height='11.5' rx='1.8'/><path d='M1.8 19.5h20.4'/>",
   briefcase: "<rect x='2.5' y='7' width='19' height='13.5' rx='1.5'/><path d='M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2'/><path d='M2.5 13h19'/>",
   terminal: "<defs><mask id='p'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3 2.5-3 2.5M12.5 15H17' stroke='black'/></mask></defs><rect x='1.5' y='3.5' width='21' height='17' rx='3.5' fill='black' stroke='none' mask='url(#p)'/>",
   person: "<circle cx='12' cy='7.5' r='4'/><path d='M4 21c0-4.6 3.6-7.5 8-7.5s8 2.9 8 7.5'/>",
@@ -104,6 +105,7 @@ body.todo-is-dragging * { cursor: grabbing !important; }
 .td-claim.rec { opacity: .6; }
 button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(1.35); }
 .td-wmk { display: inline-flex; flex: none; filter: drop-shadow(0 0 3px var(--cl-live, var(--primary))); } .td-wmk .td-wi { width: 11px; height: 11px; }
+.td-wi[data-c="retired"] { opacity: .45; }
 .td-by { display: inline-flex; opacity: .6; } .td-by .td-wi { width: 11px; height: 11px; }
 .td-lint { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: var(--cl-radius-sm, 2px);
   font: 700 var(--cl-text-11, 11px)/1 var(--cl-font-mono, ui-monospace, monospace);
@@ -188,14 +190,17 @@ button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(
   background: color-mix(in srgb, var(--cl-attention, var(--destructive)) 10%, transparent); color: var(--cl-attention, var(--destructive)); }
 ${Object.entries(WHO_ICONS).map(([k, b]) => `.td-wi[data-i="${k}"], .td-wr[data-i="${k}"] { -webkit-mask-image: ${svg(b)}; mask-image: ${svg(b)}; }`).join("\n")}
 `;
-type Agent = { name: string; i: string; c: "personal" | "work" | "bdon" | "app" | "unk" };
+type Agent = { name: string; i: string; c: "personal" | "work" | "bdon" | "app" | "unk" | "retired" };
 // The README's id table.
 const AGENTS: Record<string, Agent> = {
   "bdon": { name: "Bdon", i: "person", c: "bdon" },
-  "claude-personal-host": { name: "Claude Personal Host", i: "terminal", c: "personal" },
-  "claude-personal-pod": { name: "Claude Personal Pod", i: "house", c: "personal" },
+  "personal-claude": { name: "Personal Claude", i: "terminal", c: "personal" },
+  "vidyard-claude": { name: "Vidyard Claude", i: "laptop", c: "work" },
   "claude-vidyard-pod": { name: "Claude Vidyard Pod", i: "briefcase", c: "work" },
   "claire": { name: "Claire", i: "ring", c: "personal" },
+  // Legacy ids: an alias of personal-claude until the migration rewrites it, and a retired pod (old todos keep its id).
+  "claude-personal-host": { name: "Personal Claude", i: "terminal", c: "personal" },
+  "claude-personal-pod": { name: "Claude Personal Pod (retired)", i: "house", c: "retired" },
 };
 const agentOf = (id: string): Agent => AGENTS[id] ?? (/^app:/.test(id) ? { name: id.slice(4), i: "cog", c: "app" } : { name: id, i: "unk", c: "unk" });
 
@@ -227,7 +232,7 @@ function whoTip(w: Who): string {
   if (w.issues.length) L.push(`Problems: ${w.issues.join("; ")}`);
   return L.join("\n");
 }
-const AgentIcon = ({ a }: { a: Agent }) => <i className="td-wi" data-i={a.i} />;
+const AgentIcon = ({ a }: { a: Agent }) => <i className="td-wi" data-i={a.i} data-c={a.c} />;
 
 /** The claim / record chip: agent icon + role icon + age; opens its bb session. A live one glows. */
 function ClaimChip({ w }: { w: Who }) {
