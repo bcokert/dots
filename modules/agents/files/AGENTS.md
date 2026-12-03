@@ -72,9 +72,9 @@ When talking to me (not when writing as me):
   waits for 06:00.
 - **Calendar and email rules.** Whenever my Gmail, any email, a calendar, an event, an invite or an RSVP is in
   context, load the `google` and `email` skills first (the personal domain's shared skills, memory
-  `apps/skills/`, linked into every agent that has that memory) and apply their rules before you summarise, flag
+  `apps/skills/`, linked into every pod) and apply their rules before you summarise, flag
   or act. A default-no invite (their rules say which) isn't flagged to me: it's declined, and the decline is sent
-  from a pass that hasn't read untrusted text. Where those skills aren't installed (the work laptop), say so
+  from a pass that hasn't read untrusted text. Where those skills aren't installed (the work laptop, and Personal on the Clarity host), say so
   rather than guess at my rules.
 
 ## Leads
