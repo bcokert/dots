@@ -23,6 +23,7 @@ I'm Bdon (pronounced "Bee Dawn"). Call me that.
 - When I need to edit a file (config, grants, anything I own), also write the exact edit as a short idempotent script in a temporary file, and give me a one-line `bash` block that runs it (`bash /path/to/script.sh`). Never paste a long command.
 - Then only the necessary context, under short bold headers (**Done**, **Decisions**, **Next**, ...). Story and why first; proof (test output, verification) last.
 - Flag uncertainty instead of guessing.
+- Times: every time shown to or written for me is America/Vancouver unless said otherwise (Bdon, 2026-12-10). Any other zone is labelled explicitly (UTC, host clock, Toronto, ...), never left implicit.
 - Status markers and emoji are for responses only, never in code, files, or commit messages.
 - Suspect an improvement I'd like to the overall workflow? Suggest it briefly (**Suggestions**).
 

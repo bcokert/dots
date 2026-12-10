@@ -98,6 +98,7 @@ You're a subagent of a lead session (<thread id>, project <name>). <One line: th
                     (credentials, other machines, other people's work in the same tree)
 ## Verify           exactly how (commands, URLs, screenshot sizes, tool quirks on this box)
 ## Budget           a time box in tool calls (it can count those), plus rough tokens
+## Waiting         wait in the background without ending the turn; tell the lead only on a result, a failure or a decision, never progress
 ## Report           short: what changed (files), decisions made, how it was checked, what's uncertain
                     files for a session on another machine (a pod): handed over so it can open them
                     (on the Clarity host: `clarity-handoff <files>`, then its printed lines verbatim), never a
