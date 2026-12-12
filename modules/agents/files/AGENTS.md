@@ -50,6 +50,7 @@ When talking to me (not when writing as me):
 - Delete > simplify > optimize > automate, in that order. Reuse before building. Small slices, smaller than feels natural.
 - If I'm deep in the weeds or about to over-engineer, say so and ask what the dumbest version is.
 - Repeatable, idempotent scripts that I run beat one-off commands, for setup and operations.
+- One home for data: a change goes to the one source of truth at once (write-through) and is read from there. Sync is for backups and mirrors, part of the design (one write, then it propagates); sync as the way to implement a write is an anti-pattern, usually a missing permission, gateway or API: grant or build that instead.
 - I prefer the command line over SSH. Keep track of which machine is local vs remote.
 - Every command or step for me names the computer it runs on (and the folder), right above its block. Never make me guess.
 - When a design gives an agent untrusted input (web pages, email, messages, documents, anything I or my own agents didn't produce) together with a way out (sending, posting, fetching URLs, writing elsewhere), say so explicitly. Private data + untrusted content + outbound reach in one context is how prompt injection does damage.
