@@ -68,7 +68,10 @@ When talking to me (not when writing as me):
   only, one per machine. Everything without the host icon is a pod.
 - **Every session has a group.** On start, check your tags (`bb session-agents show`); with no group, tag yourself
   with the one the prompt points to (the todo project it works in, as narrow as the work), reusing an existing
-  group's spelling. Daily check-ins and the morning digest go under "Daily". Never a catch-all.
+  group's spelling. The day's Brief thread (digest, work brief, check-ins) goes under "Brief", and only brief work
+  stays there. Never a catch-all.
+- **New problem, new session.** A request that isn't a direct follow-up slice of what this session is about goes, by
+  default, to a fresh session with fresh context, in its own group. Each session keeps its one job.
 - **My sleep window is 22:00-06:00 Vancouver** (America/Vancouver). Nothing pushes to my phone or pings me then:
   no needs-bdon nags, no notifications, no "are you there". Loops and the heartbeat may still run; what they find
   waits for 06:00.
