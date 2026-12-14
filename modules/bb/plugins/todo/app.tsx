@@ -145,21 +145,23 @@ button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(
   color: var(--cl-text-strong, var(--foreground)); }
 .td-ns .t:hover { color: var(--cl-info, var(--foreground)); }
 .td-n { flex: none; font: 700 var(--cl-text-11, 11px)/1 var(--cl-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; color: var(--cl-info, var(--muted-foreground)); }
-/* a blue (a frog): a highlighter stroke behind the title, the frog mark lit in --cl-primary */
-.td-hl { background: linear-gradient(transparent 50%, color-mix(in srgb, var(--cl-primary, var(--primary)) 52%, transparent) 50% 92%, transparent 92%);
-  padding: 0 4px; margin: 0 -4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-[data-done] .td-hl { opacity: .45; }
-.td-frog { color: var(--cl-text-muted, var(--muted-foreground)); } .td-frog:hover { color: var(--cl-text-strong, var(--foreground)); }
+/* a blue (a frog): the whole row takes a blue hue (a tint of --cl-primary), the frog mark lit in --cl-primary. No highlighter. */
+.td-row[data-blue]:not([data-done]), .td-float .it[data-blue] { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 10%, transparent); }
+.td-row[data-blue]:not([data-done]):hover, .td-float .it[data-blue]:hover { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 16%, transparent); }
+.td-chip[data-tone="blue"] { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 18%, var(--cl-fill-2, var(--muted))); }
+.td-frog { flex: none; appearance: none; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; color: var(--cl-text-muted, var(--muted-foreground)); } .td-frog:hover { color: var(--cl-text-strong, var(--foreground)); }
 .td-frog[aria-pressed="true"] { color: var(--cl-primary, var(--primary)); }
 .td-frog .b { fill: none; stroke: currentColor; stroke-width: 1.5; } .td-frog[aria-pressed="true"] .b { fill: currentColor; }
 .td-frog .p { fill: currentColor; stroke: none; } .td-frog .m { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
 .td-frog[aria-pressed="true"] .p { fill: var(--cl-on-bright, var(--background)); } .td-frog[aria-pressed="true"] .m { stroke: var(--cl-on-bright, var(--background)); }
-/* a blue project is a grouping, not a frog: blue header, a "3/17" progress chip, no highlighter, no lit frog */
+/* a blue project is a grouping, not a frog: blue header, a stronger blue header than a frog row (18% vs 10%), a "3/17" progress chip, no lit frog */
 .td-prog { flex: none; height: 18px; padding: 0 6px; border-radius: var(--cl-radius-sm, 2px); display: inline-flex; align-items: center;
   font: 700 var(--cl-text-11, 11px)/1 var(--cl-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; letter-spacing: var(--cl-track-mono, .04em);
   color: var(--cl-primary, var(--primary)); background: color-mix(in srgb, var(--cl-primary, var(--primary)) 15%, transparent); }
 .td-ns[data-blue] .t, .td-ns[data-blue] .t:hover { color: var(--cl-primary, var(--primary)); }
-.td-ns[data-blue] > .td-pct { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 12%, transparent); }
+.td-ns[data-blue] { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 18%, var(--cl-fill, var(--muted))); }
+.td-ns[data-blue]:hover { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 24%, var(--cl-fill, var(--muted))); }
+.td-ns[data-blue] > .td-pct { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 14%, transparent); }
 .td-frog[data-group][aria-pressed="true"] .b { fill: none; } .td-frog[data-group][aria-pressed="true"] .p { fill: currentColor; } .td-frog[data-group][aria-pressed="true"] .m { stroke: currentColor; }
 .td-float .gh { display: flex; align-items: center; gap: var(--cl-space-4, 8px); padding: var(--cl-space-3, 6px) var(--cl-space-5, 12px) 0; border-top: 1px solid var(--cl-line, var(--border));
   font: 600 var(--cl-text-11, 11px)/16px var(--cl-font-display, inherit); letter-spacing: var(--cl-track-label, .1em); text-transform: uppercase; color: var(--cl-primary, var(--primary)); }
@@ -346,11 +348,11 @@ function TodoList({ path, nav, prefs, setPrefs, depth = 0, inBlue }: { inBlue?: 
       {items.map((it, n) => it.child
         ? <NsRow key={it.id} item={it} child={it.child} parent={path} nav={nav} prefs={prefs} setPrefs={setPrefs} depth={depth} drag={dragProps(it, n)} inBlue={inBlue ?? blueProjects.get(path)} onBlue={() => act(rpc.call("item", { path, id: it.id, fields: { frog: it.blue ? null : today() } }))} />
         : (
-          <div key={it.id} className="td-row group" data-done={it.done || undefined} title={whoTip(whoOf(it)) || undefined}
+          <div key={it.id} className="td-row group" data-blue={it.blue || undefined} data-done={it.done || undefined} title={whoTip(whoOf(it)) || undefined}
             onClick={() => act(rpc.call("item", { path, id: it.id, done: !it.done }))} {...dragProps(it, n)}>
             {manual ? <Icon name="GripVertical" className="size-3.5 flex-none text-muted-foreground/60" /> : null}
             <Check done={it.done} live={!!it.doing && !it.done} />
-            <span className="min-w-0 flex-1 break-words"><span className={it.blue ? "td-hl" : ""}>{it.text}</span></span>
+            <span className="min-w-0 flex-1 break-words">{it.text}</span>
             <WhoRow w={whoOf(it)} />
             {confirming === it.id ? (
               <span className="td-confirm">
@@ -512,7 +514,7 @@ function FloatingBlues() {
                 <span className="td-prog" title={`On task ${g.position} of ${g.total}`}>{g.position}/{g.total}</span>
               </div>
             ) : null}
-            <div className="it"
+            <div className="it" data-blue=""
               onClick={() => rpc.call("item", { path: b.path, id: b.id, done: true }).then(refetch, refetch)} title="Check it off">
               <Check done={false} blue live={!!b.doing} />
               <span className="min-w-0 flex-1">
@@ -626,7 +628,7 @@ function Chip({ host, life }: { host: Host; life: string }) {
       {open ? (
         <span className="td-card">
           {failed || (!list) ? <span className="block nt">{failed ? "Couldn't read this todo." : "Loading..."}</span> : null}
-          {list ? <span className="block"><span className="nm"><span className={tone === "blue" ? "td-hl" : ""}>{name}</span></span>{" "}
+          {list ? <span className="block"><span className="nm">{name}</span>{" "}
             <span className="meta">{isList ? `${openItems.length} open` : crumb ? `in ${crumb}` : ""}</span></span> : null}
           {list && !isList && !item ? <span className="block nt">Not found in this list any more (it may have been reworded or moved).</span> : null}
           {item ? <WhoFull w={whoOf(item)} /> : null}
