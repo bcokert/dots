@@ -9,7 +9,11 @@ import { makeDrag, type DragTarget } from "./drag";
 type Child = { path: string; title: string; open: number; done: number; blue: number; doing: number };
 type Item = { notes?: string; fields?: Record<string, string>; issues?: string[]; id: string; text: string; done: boolean; blue: boolean; doing: string | null; by: string | null; child?: Child };
 type List = { path: string; title: string; project: { status: string | null } | null; items: Item[]; implicit: Child[]; crumbs: { path: string; title: string }[] };
-type Blue = { path: string; list: string; id: string; text: string; doing: string | null };
+type Group = { id: string; path: string; title: string; done: number; total: number; position: number };
+type Blue = { path: string; list: string; id: string; text: string; doing: string | null; stage: string | null; due: string | null; frog: string | null; groups: Group[] };
+// Blue projects seen so far (path -> is blue): a todo list can't say whether its own project is blue, but the row that opened it could.
+const blueProjects = new Map<string, boolean>();
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const CHANGED = "todo-changed";
 
 // --- Preferences, per device (localStorage): sort, done shown, open child lists, floating blues. ---
@@ -150,6 +154,18 @@ button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(
 .td-frog .b { fill: none; stroke: currentColor; stroke-width: 1.5; } .td-frog[aria-pressed="true"] .b { fill: currentColor; }
 .td-frog .p { fill: currentColor; stroke: none; } .td-frog .m { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; }
 .td-frog[aria-pressed="true"] .p { fill: var(--cl-on-bright, var(--background)); } .td-frog[aria-pressed="true"] .m { stroke: var(--cl-on-bright, var(--background)); }
+/* a blue project is a grouping, not a frog: blue header, a "3/17" progress chip, no highlighter, no lit frog */
+.td-prog { flex: none; height: 18px; padding: 0 6px; border-radius: var(--cl-radius-sm, 2px); display: inline-flex; align-items: center;
+  font: 700 var(--cl-text-11, 11px)/1 var(--cl-font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; letter-spacing: var(--cl-track-mono, .04em);
+  color: var(--cl-primary, var(--primary)); background: color-mix(in srgb, var(--cl-primary, var(--primary)) 15%, transparent); }
+.td-ns[data-blue] .t, .td-ns[data-blue] .t:hover { color: var(--cl-primary, var(--primary)); }
+.td-ns[data-blue] > .td-pct { background: color-mix(in srgb, var(--cl-primary, var(--primary)) 12%, transparent); }
+.td-frog[data-group][aria-pressed="true"] .b { fill: none; } .td-frog[data-group][aria-pressed="true"] .p { fill: currentColor; } .td-frog[data-group][aria-pressed="true"] .m { stroke: currentColor; }
+.td-float .gh { display: flex; align-items: center; gap: var(--cl-space-4, 8px); padding: var(--cl-space-3, 6px) var(--cl-space-5, 12px) 0; border-top: 1px solid var(--cl-line, var(--border));
+  font: 600 var(--cl-text-11, 11px)/16px var(--cl-font-display, inherit); letter-spacing: var(--cl-track-label, .1em); text-transform: uppercase; color: var(--cl-primary, var(--primary)); }
+.td-float .gh .tr { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-float .gh .tr i { font-style: normal; color: var(--cl-text-muted, var(--muted-foreground)); }
+.td-float .gh + .it { border-top: 0; padding-top: var(--cl-space-2, 4px); }
 .td-x { color: var(--cl-text-muted, var(--muted-foreground)); } .td-x:hover { color: var(--cl-text-strong, var(--foreground)); }
 .td-confirm { display: flex; flex: none; gap: var(--cl-space-2, 4px); }
 .td-confirm button { height: 26px; padding: 0 var(--cl-space-4, 8px); border-radius: var(--cl-radius-lg, 4px); background: var(--cl-fill-2, var(--muted));
@@ -300,7 +316,7 @@ function WhoFull({ w }: { w: Who }) {
 // In flight is the claim chip's glow, not a tinted row; a blue is the highlighter behind its title.
 
 // --- One list (a namespace), with child lists that expand in place. ---
-function TodoList({ path, nav, prefs, setPrefs, depth = 0 }: { path: string; nav: (p: string) => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; depth?: number }) {
+function TodoList({ path, nav, prefs, setPrefs, depth = 0, inBlue }: { inBlue?: boolean; path: string; nav: (p: string) => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; depth?: number }) {
   const rpc = useTodo();
   const [list, setList] = useState<List | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -328,7 +344,7 @@ function TodoList({ path, nav, prefs, setPrefs, depth = 0 }: { path: string; nav
   return (
     <div className="flex flex-col">
       {items.map((it, n) => it.child
-        ? <NsRow key={it.id} item={it} child={it.child} parent={path} nav={nav} prefs={prefs} setPrefs={setPrefs} depth={depth} drag={dragProps(it, n)} onBlue={() => act(rpc.call("item", { path, id: it.id, blue: !it.blue }))} />
+        ? <NsRow key={it.id} item={it} child={it.child} parent={path} nav={nav} prefs={prefs} setPrefs={setPrefs} depth={depth} drag={dragProps(it, n)} inBlue={inBlue ?? blueProjects.get(path)} onBlue={() => act(rpc.call("item", { path, id: it.id, fields: { frog: it.blue ? null : today() } }))} />
         : (
           <div key={it.id} className="td-row group" data-done={it.done || undefined} title={whoTip(whoOf(it)) || undefined}
             onClick={() => act(rpc.call("item", { path, id: it.id, done: !it.done }))} {...dragProps(it, n)}>
@@ -343,9 +359,10 @@ function TodoList({ path, nav, prefs, setPrefs, depth = 0 }: { path: string; nav
               </span>
             ) : (
               <span className="flex flex-none items-center">
-                <button type="button" title={it.blue ? "Not a blue" : "Make it a blue"} aria-pressed={it.blue}
+                {/* the project picks its own frog: no hand-marking inside a blue project (the API answers 400) */}
+                {inBlue ?? blueProjects.get(path) ? null : <button type="button" title={it.blue ? "Not a blue" : "Make it a blue"} aria-pressed={it.blue}
                   className={`td-frog grid size-7 place-items-center ${it.blue ? "" : "opacity-0 group-hover:opacity-100"}`}
-                  onClick={stop(() => act(rpc.call("item", { path, id: it.id, blue: !it.blue })))}><Frog /></button>
+                  onClick={stop(() => act(rpc.call("item", { path, id: it.id, blue: !it.blue })))}><Frog /></button>}
                 <button type="button" title="Delete" className="td-x grid size-7 place-items-center opacity-0 group-hover:opacity-100"
                   onClick={stop(() => setConfirming(it.id))}><Icon name="X" className="size-3.5" /></button>
               </span>
@@ -360,8 +377,10 @@ function TodoList({ path, nav, prefs, setPrefs, depth = 0 }: { path: string; nav
   );
 }
 
-function NsRow({ item, child, nav, prefs, setPrefs, depth, drag, onBlue }: { item?: Item; child: Child; parent: string; nav: (p: string) => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; depth: number; drag?: object; onBlue?: () => void }) {
+function NsRow({ item, child, nav, prefs, setPrefs, depth, drag, onBlue, inBlue }: { inBlue?: boolean; item?: Item; child: Child; parent: string; nav: (p: string) => void; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; depth: number; drag?: object; onBlue?: () => void }) {
   const open = !!prefs.open[child.path];
+  const isBlue = !!item?.blue;
+  if (item) blueProjects.set(child.path, isBlue);
   const total = child.open + child.done;
   const pct = total ? Math.round((100 * child.done) / total) : 0;
   const toggle = () => {
@@ -371,18 +390,20 @@ function NsRow({ item, child, nav, prefs, setPrefs, depth, drag, onBlue }: { ite
   };
   return (
     <div>
-      <div className="td-ns group" onClick={toggle} title={item ? whoTip(whoOf(item)) || undefined : undefined} {...drag}>
+      <div className="td-ns group" data-blue={isBlue || undefined} onClick={toggle} title={item ? whoTip(whoOf(item)) || undefined : undefined} {...drag}>
         <span className="td-pct" style={{ width: `${pct}%` }} />
         <Icon name="ChevronRight" className={`size-3.5 flex-none text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} />
-        <button type="button" className="t" onClick={stop(() => nav(child.path))}><span className={item?.blue ? "td-hl" : ""}>{item?.text || child.title}</span></button>
+        <button type="button" className="t" onClick={stop(() => nav(child.path))}>{item?.text || child.title}</button>
         {item ? <span className="flex"><WhoRow w={whoOf(item)} /></span> : null}
-        <span className="td-n" title={`${child.done} of ${total} done`}>{child.open || ""}</span>
-        {onBlue ? (
-          <button type="button" title={item?.blue ? "Not a blue" : "Make it a blue"} aria-pressed={!!item?.blue} className={`td-frog grid size-7 place-items-center ${item?.blue ? "" : "opacity-0 group-hover:opacity-100"}`}
+        {isBlue
+          ? <span className="td-prog" title={`On task ${Math.min(child.done + 1, total)} of ${total}; the next one becomes the blue when this one is done`}>{Math.min(child.done + 1, total)}/{total}</span>
+          : <span className="td-n" title={`${child.done} of ${total} done`}>{child.open || ""}</span>}
+        {onBlue && !inBlue ? (
+          <button type="button" data-group="" title={isBlue ? "Stop picking a blue from this project" : "Pick a blue from this project"} aria-pressed={isBlue} className={`td-frog grid size-7 place-items-center ${isBlue ? "" : "opacity-0 group-hover:opacity-100"}`}
             onClick={stop(onBlue)}><Frog /></button>
         ) : null}
       </div>
-      {open ? <div className="mb-1.5 pl-6"><TodoList path={child.path} nav={nav} prefs={prefs} setPrefs={setPrefs} depth={depth + 1} /></div> : null}
+      {open ? <div className="mb-1.5 pl-6"><TodoList path={child.path} nav={nav} prefs={prefs} setPrefs={setPrefs} depth={depth + 1} inBlue={!!item?.blue} /></div> : null}
     </div>
   );
 }
@@ -483,8 +504,15 @@ function FloatingBlues() {
       </div>
       {prefs.floatOpen ? (
         <div className="flex flex-col">
-          {blues.map((b) => (
-            <div key={`${b.path}#${b.id}`} className="it"
+          {blues.map((b) => { const gs = b.groups ?? [], g = gs[gs.length - 1]; return (
+            <React.Fragment key={`${b.path}#${b.id}`}>
+            {g ? (
+              <div className="gh" title={gs.map((x) => x.title).join(" / ")}>
+                <span className="tr">{gs.slice(0, -1).map((x) => <i key={x.id}>{x.title} / </i>)}{g.title}</span>
+                <span className="td-prog" title={`On task ${g.position} of ${g.total}`}>{g.position}/{g.total}</span>
+              </div>
+            ) : null}
+            <div className="it"
               onClick={() => rpc.call("item", { path: b.path, id: b.id, done: true }).then(refetch, refetch)} title="Check it off">
               <Check done={false} blue live={!!b.doing} />
               <span className="min-w-0 flex-1">
@@ -492,7 +520,8 @@ function FloatingBlues() {
                 {b.path ? <small>{b.list}</small> : null}
               </span>
             </div>
-          ))}
+            </React.Fragment>
+          ); })}
         </div>
       ) : null}
     </div>

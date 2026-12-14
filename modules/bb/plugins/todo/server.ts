@@ -14,7 +14,7 @@ export const rpcContract = defineRpcContract({
   list: { input: z.object({ path }), output: any },
   todo: { input: z.object({ id, path: path.optional() }), output: any },
   blues: { input: z.null(), output: any },
-  item: { input: z.object({ path, id, done: z.boolean().optional(), blue: z.boolean().optional() }), output: any },
+  item: { input: z.object({ path, id, done: z.boolean().optional(), blue: z.boolean().optional(), fields: z.record(z.string(), z.string().nullable()).optional() }), output: any },
   remove: { input: z.object({ path, id }), output: any },
   move: { input: z.object({ from: path, to: path, id, before: id.nullable() }), output: any },
 });
@@ -77,7 +77,7 @@ export default async function plugin(bb: BbPluginApi) {
       }
     },
     blues: () => call("GET", "/api/blues"),
-    item: ({ path, id, done, blue }) => call("POST", "/api/item", { path, id, done, blue }),
+    item: ({ path, id, done, blue, fields }) => call("POST", "/api/item", { path, id, done, blue, fields }),
     remove: ({ path, id }) => call("DELETE", `/api/item?path=${q(path)}&id=${q(id)}`),
     move: ({ from, to, id, before }) => call("POST", "/api/move", { from, to, id, before }),
   });
