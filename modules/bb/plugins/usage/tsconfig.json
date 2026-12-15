@@ -17,6 +17,7 @@
     "skipLibCheck": true
   },
   "include": [
+    "layout.ts",
     "server.ts",
     "app.tsx"
   ]
