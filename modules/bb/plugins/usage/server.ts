@@ -408,7 +408,7 @@ export default async function plugin(bb: BbPluginApi) {
         const groups = GROUPS.map((g) => {
           const children = [...buckets[g.key].values()].sort((a, b) => b.cost - a.cost).map((c) => {
             const top = (Object.entries(c.byKind) as [Kind, number][]).sort((a, b) => b[1] - a[1])[0][0];
-            return { id: c.id, name: c.name, model: KIND_LABEL[top], runs: c.runs, tok: c.tok, cost: c.cost, share: c.cost * scale };
+            return { ...(c.id ? { id: c.id } : {}), name: c.name, model: KIND_LABEL[top], runs: c.runs, tok: c.tok, cost: c.cost, share: c.cost * scale };
           });
           return { key: g.key, name: g.name, share: children.reduce((a, c) => a + c.share, 0), children };
         }).filter((g) => g.children.length > 0);
