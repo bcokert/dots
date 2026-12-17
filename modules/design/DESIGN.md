@@ -59,9 +59,12 @@ dashboard gets fixed.
   below inherits it. Older tint names in the data map onto these: crimson and rose → magenta, ember, copper and
   amber → gold, green → teal.
 - **Members of a small set take accents too** (players in a room, people on a project, any peers on one screen),
-  in a stable order (slot, creation): teal, cyan, blue, violet, magenta, gold, then slate for the seventh and
-  everyone after. Never cycle: two members in one hue read as one. Past seven, the name carries identity. Same rule
-  as a goal: the accent colours only the member's square, segment and swatch, never a meter or a status.
+  in a stable order (slot, creation): teal, cyan, blue, violet, magenta, gold, orange, rose, lime; then the same nine
+  deep (`teal-deep` … `lime-deep`: `--cl-accent-deep` of the hue over `--cl-bg`) for the tenth to eighteenth; past
+  eighteen the order starts again and the name carries identity. **Never grey** (Bdon 2026-12-17): slate is a goal's
+  accent, never a member's. Orange, rose and lime are members' only: they sit near wobble, attention and good, which is
+  safe because, same rule as a goal, a member's accent colours only its square, segment and swatch, never a meter or a
+  status.
 - **Agents are told apart by icon; in a chat, also by colour** (the `--cl-agent-*` row above, Bdon 2026-11-26: he mixed up sessions): an agent is an **icon cluster** of two or three icons in one colour (Bdon 2026-12-02).
   The **agent icon**, big (16px in a row): HUD ring (Claire, his chief of staff), a video frame (Vidyard and Vidyard
   Clarity: one glyph, only the host badge tells them apart), a gem (Personal, the Clarity host), a magnifier (MuseBouche,
@@ -185,7 +188,7 @@ no hover, one column).
 | Says | Encoding | Never |
 |---|---|---|
 | progress (a count toward a total) | length, filled in `--cl-meter-fill` (cyan: a count); `--cl-meter-done` (green) only at 100% or the goal | green before it's done |
-| who (a member of a small set) | an accent on a 7px square, a segment, a 6px swatch (Colour: members take accents) | a meter, a status |
+| who (a member of a small set) | an accent on a 7px square, a segment, a 6px swatch (Colour: members take accents; nine hues, then deep; never grey) | a meter, a status, slate |
 | importance (a few ordered steps) | lightness, `--cl-ord-1` → `--cl-ord-3`, brightest most important | a hue |
 | set aside (counted, but unwanted or owed to no one) | `--cl-hatch`, or `--cl-hatch-over` on a fill | red |
 | how many (a count in a cell) | `--cl-seq-1` → `--cl-seq-5`, five steps of cyan; zero is `--cl-future` and draws no number | a second hue |

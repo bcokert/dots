@@ -585,9 +585,9 @@ a.chip:hover { filter: brightness(1.35); }
       <div class="box it"><div class="lb">Status glyphs · shape + brightness</div>
         <div class="legend" id="dx-glyphs" style="font-size:var(--cl-text-11)"></div>
         <span class="cp">only found takes a colour · no "important" hue</span></div>
-      <div class="box it"><div class="lb">Players as accents · 7, then slate</div>
+      <div class="box it"><div class="lb">Players as accents · nine hues, then deep · never grey</div>
         <div class="demo" id="dx-acc" style="gap:var(--cl-space-5)"></div>
-        <span class="cp">never cycle: two players in one hue read as one · past seven the name carries it</span></div>
+        <span class="cp">orange, rose, lime are members' only · players 10 to 18 take the nine deep · past eighteen the name carries it</span></div>
     </div>
     <div class="box it"><div class="lb">Tile board · states</div>
       <div class="tiles" id="dx-states"></div>
@@ -878,7 +878,8 @@ document.addEventListener("focusout", () => tip.classList.remove("on"));
   put("#dx-credit-b", credit(3, 42, "3 · 147/43 pts · 25 to next"));
   const GL = [[40, "✓", "found"], [30, "▲", "priority"], [10, "–", "no priority"], [20, "✕", "avoid"], [0, "·", "unspecified"]];
   put("#dx-glyphs", GL.map(([s, g, n]) => `<span><span class="g s${s}">${g}</span>${n}</span>`).join(""));
-  put("#dx-acc", ["teal", "cyan", "blue", "violet", "magenta", "gold", "slate", "slate"].map((a, i) => `<span class="sq7" data-accent="${a}">P${i + 1}</span>`).join(""));
+  const MEM = ["teal", "cyan", "blue", "violet", "magenta", "gold", "orange", "rose", "lime"];
+  put("#dx-acc", [...MEM, ...MEM.slice(0, 3).map((a) => `${a}-deep`)].map((a, i) => `<span class="sq7" data-accent="${a}">P${i + 1}</span>`).join(""));
   const tile = (cls, name, ans, s) => `<button class="tile ${cls}${s != null ? " s" + s : ""}"><span class="t">${name}</span>${ans ? `<span class="a">${s != null ? `<span class="g s${s}">${GL.find((x) => x[0] === s)[1]}</span>` : ""}${ans}</span>` : ""}</button>`;
   const ST = [["", "Defect Card Reward 8", "", null, "hidden"], ["lit", "Defect Card Reward 8", "", null, "lit · affordable"],
     ["rev", "Defect Shop Slot 7", "Silent Shop Potion Slot → bdon-sts", 0, "revealed"], ["rev", "Silent Reached Floor 41", "Second Floor Key → qrayxSM64", 30, "revealed · priority"],

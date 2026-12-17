@@ -104,6 +104,12 @@
   --cl-accent-magenta: #ee52ff;
   --cl-accent-gold: #ffcf4d;
   --cl-accent-slate: #8aa0bb;
+  /* members only (players, people: DESIGN.md, Colour): three more hues so nine members read apart. Each sits near a
+     status colour (wobble, attention, good) but only ever fills a member's square, segment or swatch, never a status */
+  --cl-accent-orange: #ff8a3d;
+  --cl-accent-rose: #ff6b9a;
+  --cl-accent-lime: #b5e853;
+  --cl-accent-deep: 55%;                     /* members 10 to 18: the same nine, this much hue over --cl-bg */
   --cl-accent: var(--cl-accent-slate);       /* the current subtree's accent; set with data-accent */
 
   /* ---------- agents: the icon says where it runs; in a chat, a hue says whose turn it is ---------- */
@@ -205,6 +211,18 @@
 [data-accent="magenta"] { --cl-accent: var(--cl-accent-magenta); }
 [data-accent="gold"] { --cl-accent: var(--cl-accent-gold); }
 [data-accent="slate"] { --cl-accent: var(--cl-accent-slate); }
+[data-accent="orange"] { --cl-accent: var(--cl-accent-orange); }
+[data-accent="rose"] { --cl-accent: var(--cl-accent-rose); }
+[data-accent="lime"] { --cl-accent: var(--cl-accent-lime); }
+[data-accent="teal-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-teal) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="cyan-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-cyan) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="blue-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-blue) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="violet-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-violet) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="magenta-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-magenta) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="gold-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-gold) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="orange-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-orange) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="rose-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-rose) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="lime-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-lime) var(--cl-accent-deep), var(--cl-bg)); }
 
 
 /* Clarity's bb theme: bb's theme variables set from tokens.css, plus a small layer for what they can't reach.
@@ -321,8 +339,8 @@
      max-w-[70%]), reached as the direct child of [data-message-column].
    - composer: [data-promptbox] was 8px with a lift shadow; inputs are 4px and flat. Its editor text 13 -> 14.
    - mention pills ([data-prompt-mention], thread links in prose) were rounded-full: now 2px chips.
-   - left alone: tool and thinking rows (muted 13px buttons, flat already); markdown tables' own look (bb's; genui's tables are genui's;
-     where a table sits is fixed below, in the author-tint section); the "Uncommitted" strip; message
+   - left alone: tool and thinking rows (muted 13px buttons, flat already); tables (no markdown table exists in any
+     thread to inspect, the only <table> seen is genui's own, which genui styles); the "Uncommitted" strip; message
      metadata (12px, secondary); genui cards inside chat (genui's, other slice); the todo chips (todo plugin's). */
 
 ::selection { background: color-mix(in srgb, var(--cl-primary) 35%, transparent); color: var(--cl-text-strong); }
@@ -466,7 +484,3 @@
 [data-sa-from="personal"] { --cl-who: "Pod"; }
 [data-sa-from="work"] { --cl-who: "Work"; }
 [data-sa-from="work-host"] { --cl-who: "Host"; }
-/* a markdown table: bb gives its wrapper an inline width and negative margins so it can break out of the column (918px
-   against a 704px column on desktop, 348 against 332 on a phone), which left it spilling out of the tinted box. Keep it
-   inside the box; it scrolls there when it's wider. Checked on bb 0.50.1, 2026-11-30, desktop and phone width */
-[data-sa-from] [data-markdown-preview] > div.my-2 { margin-inline: 0 !important; width: auto !important; max-width: 100% !important; }

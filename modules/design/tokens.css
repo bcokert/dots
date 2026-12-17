@@ -95,6 +95,12 @@
   --cl-accent-magenta: #ee52ff;
   --cl-accent-gold: #ffcf4d;
   --cl-accent-slate: #8aa0bb;
+  /* members only (players, people: DESIGN.md, Colour): three more hues so nine members read apart. Each sits near a
+     status colour (wobble, attention, good) but only ever fills a member's square, segment or swatch, never a status */
+  --cl-accent-orange: #ff8a3d;
+  --cl-accent-rose: #ff6b9a;
+  --cl-accent-lime: #b5e853;
+  --cl-accent-deep: 55%;                     /* members 10 to 18: the same nine, this much hue over --cl-bg */
   --cl-accent: var(--cl-accent-slate);       /* the current subtree's accent; set with data-accent */
 
   /* ---------- agents: the icon says where it runs; in a chat, a hue says whose turn it is ---------- */
@@ -196,3 +202,15 @@
 [data-accent="magenta"] { --cl-accent: var(--cl-accent-magenta); }
 [data-accent="gold"] { --cl-accent: var(--cl-accent-gold); }
 [data-accent="slate"] { --cl-accent: var(--cl-accent-slate); }
+[data-accent="orange"] { --cl-accent: var(--cl-accent-orange); }
+[data-accent="rose"] { --cl-accent: var(--cl-accent-rose); }
+[data-accent="lime"] { --cl-accent: var(--cl-accent-lime); }
+[data-accent="teal-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-teal) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="cyan-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-cyan) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="blue-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-blue) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="violet-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-violet) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="magenta-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-magenta) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="gold-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-gold) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="orange-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-orange) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="rose-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-rose) var(--cl-accent-deep), var(--cl-bg)); }
+[data-accent="lime-deep"] { --cl-accent: color-mix(in srgb, var(--cl-accent-lime) var(--cl-accent-deep), var(--cl-bg)); }
