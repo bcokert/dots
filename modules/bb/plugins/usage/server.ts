@@ -392,16 +392,18 @@ export default async function plugin(bb: BbPluginApi) {
           const sp = await spendSince(t, windowStart);
           if (!sp) continue;
           let bucket: Map<string, Child>, key: string, name: string, id: string | undefined;
-          if (t.originPluginId !== "automations") {
-            const root = await rootOf(t);
+          // A session an automation started (the work brief asking the laptop) counts with that automation's run.
+          const root = await rootOf(t);
+          const auto = t.originPluginId === "automations" ? t : root.originPluginId === "automations" ? root : null;
+          if (!auto) {
             bucket = buckets.sessions; key = root.id; name = root.title; id = root.id;
           } else {
-            const stage = stageOf(await factsOf(t));
+            const stage = stageOf(await factsOf(auto));
             if (stage) { bucket = buckets.heartbeat; key = stage; name = `Heartbeat ${stage}`; }
-            else { bucket = buckets.loops; name = automationName(t.title); key = name.toLowerCase(); }
+            else { bucket = buckets.loops; name = automationName(auto.title); key = name.toLowerCase(); }
           }
           const c = bucket.get(key) ?? { id, name, tok: zero(), cost: 0, runs: 0, byKind: { opus: 0, sonnet: 0, haiku: 0, fable: 0 } };
-          c.tok = add(c.tok, sp.tok); c.cost += sp.cost; c.runs += 1;
+          c.tok = add(c.tok, sp.tok); c.cost += sp.cost; c.runs += t.originPluginId === "automations" || !auto ? 1 : 0; // a helper session is part of its run, not another run
           for (const k of Object.keys(sp.byKind) as Kind[]) c.byKind[k] += sp.byKind[k];
           bucket.set(key, c);
           all = add(all, sp.tok); totalCost += sp.cost;
