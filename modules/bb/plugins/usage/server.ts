@@ -360,6 +360,10 @@ export default async function plugin(bb: BbPluginApi) {
       }
 
       const out: any[] = [];
+      type Child = { id?: string; name: string; tok: Tok; cost: number; runs: number; byKind: Record<Kind, number> };
+      const GROUPS = [{ key: "sessions", name: "Your sessions" }, { key: "heartbeat", name: "Heartbeat" }, { key: "loops", name: "Loops" }] as const;
+      type Buckets = Record<(typeof GROUPS)[number]["key"], Map<string, Child>>;
+      const pending: { account: string; machine: string; buckets: Buckets; all: Tok; totalCost: number; head: any; row: any }[] = [];
       for (const m of machines.values()) {
         const windows: Window[] = (m.rate?.windows ?? []).map((w: any) => ({ key: String(w.providerKey ?? w.label), label: String(w.label ?? w.providerKey), status: String(w.status), resetsAtMs: w.resetsAtMs ?? null, usedPercent: null }));
         const usage = m.hostId === "unknown" ? null : limitsFor(m.hostId);
@@ -380,9 +384,7 @@ export default async function plugin(bb: BbPluginApi) {
         const five = windows.find((w) => w.key === "five_hour");
         const resetsAtMs = five?.resetsAtMs ?? null;
         const windowStart = resetsAtMs && resetsAtMs > now ? resetsAtMs - 5 * HOUR : now - 5 * HOUR;
-        type Child = { id?: string; name: string; tok: Tok; cost: number; runs: number; byKind: Record<Kind, number> };
-        const GROUPS = [{ key: "sessions", name: "Your sessions" }, { key: "heartbeat", name: "Heartbeat" }, { key: "loops", name: "Loops" }] as const;
-        const buckets: Record<(typeof GROUPS)[number]["key"], Map<string, Child>> = { sessions: new Map(), heartbeat: new Map(), loops: new Map() };
+        const buckets: Buckets = { sessions: new Map(), heartbeat: new Map(), loops: new Map() };
         let all = zero();
         let totalCost = 0;
         for (const t of m.threads) {
@@ -404,25 +406,41 @@ export default async function plugin(bb: BbPluginApi) {
           bucket.set(key, c);
           all = add(all, sp.tok); totalCost += sp.cost;
         }
-        const scale = totalCost > 0 ? (five?.usedPercent ?? 100) / totalCost : 0;
+        pending.push({
+          account: String(usage?.accountKey ?? m.hostId), machine: m.name, buckets, all, totalCost,
+          head: { key: "five_hour", label: "5h", usedPercent: five?.usedPercent ?? null, resetsAtMs, basis: five?.usedPercent == null ? "spend" : "window", startMs: windowStart },
+          row: {
+            hostId: m.hostId, name: m.name,
+            planLabel: usage?.planLabel ?? null, percentKnown: usage !== null,
+            windows, extra,
+            overage: m.rate ? { status: m.rate.overageStatus ?? null, reason: m.rate.overageReason ?? null } : null,
+            status: m.rate?.status ?? null,
+            activeSessions: m.threads.filter((t) => t.status === "active").length,
+          },
+        });
+      }
+
+      // One plan window per Claude account, not per machine: machines on the same login (Personal and Claire share one)
+      // spend the same 5h window, so their spend is pooled and scaled together. Children from the account's other machines
+      // carry the machine's name, so each machine's tab shows the whole window.
+      const byAccount = new Map<string, typeof pending>();
+      for (const p of pending) byAccount.set(p.account, [...(byAccount.get(p.account) ?? []), p]);
+      for (const p of pending) {
+        const mates = byAccount.get(p.account)!;
+        const shared = mates.length > 1;
+        const totalCost = mates.reduce((a, x) => a + x.totalCost, 0);
+        const all = mates.reduce((a, x) => add(a, x.all), zero());
+        const scale = totalCost > 0 ? (p.head.usedPercent ?? 100) / totalCost : 0;
         const groups = GROUPS.map((g) => {
-          const children = [...buckets[g.key].values()].sort((a, b) => b.cost - a.cost).map((c) => {
-            const top = (Object.entries(c.byKind) as [Kind, number][]).sort((a, b) => b[1] - a[1])[0][0];
-            return { ...(c.id ? { id: c.id } : {}), name: c.name, model: KIND_LABEL[top], runs: c.runs, tok: c.tok, cost: c.cost, share: c.cost * scale };
-          });
+          const children = mates.flatMap((x) => [...x.buckets[g.key].values()].map((c) => ({ c, machine: x.machine })))
+            .sort((a, b) => b.c.cost - a.c.cost).map(({ c, machine }) => {
+              const top = (Object.entries(c.byKind) as [Kind, number][]).sort((a, b) => b[1] - a[1])[0][0];
+              const name = shared && machine !== p.machine ? `${machine} · ${c.name}` : c.name;
+              return { ...(c.id ? { id: c.id } : {}), name, machine, model: KIND_LABEL[top], runs: c.runs, tok: c.tok, cost: c.cost, share: c.cost * scale };
+            });
           return { key: g.key, name: g.name, share: children.reduce((a, c) => a + c.share, 0), children };
         }).filter((g) => g.children.length > 0);
-        const window = { key: "five_hour", label: "5h", usedPercent: five?.usedPercent ?? null, resetsAtMs, basis: five?.usedPercent == null ? "spend" : "window", startMs: windowStart, tok: all, totalCost, groups };
-
-        out.push({
-          hostId: m.hostId, name: m.name,
-          planLabel: usage?.planLabel ?? null, percentKnown: usage !== null,
-          windows, extra,
-          overage: m.rate ? { status: m.rate.overageStatus ?? null, reason: m.rate.overageReason ?? null } : null,
-          status: m.rate?.status ?? null,
-          window,
-          activeSessions: m.threads.filter((t) => t.status === "active").length,
-        });
+        out.push({ ...p.row, sharedWith: mates.filter((x) => x !== p).map((x) => x.machine), window: { ...p.head, tok: all, totalCost, groups } });
       }
       out.sort((a, b) => b.window.totalCost - a.window.totalCost);
 

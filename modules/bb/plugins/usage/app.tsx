@@ -16,6 +16,7 @@ type WinGroup = { key: string; name: string; share: number; children: WinChild[]
 type WinSplit = { key: string; label: string; usedPercent: number | null; resetsAtMs: number | null; basis: "window" | "spend"; startMs: number; tok: Tok; totalCost: number; groups: WinGroup[] };
 type Machine = {
   hostId: string; name: string; planLabel: string | null; windows: Win[]; status: string | null; activeSessions: number;
+  sharedWith?: string[]; // other machines on the same Claude login: one shared window
   extra: { usedUsdCents: number; limitUsdCents: number; usedPercent: number } | null;
   overage: { status: string | null; reason: string | null } | null;
   window: WinSplit;
@@ -149,7 +150,7 @@ function WindowBar({ m, now, compactMode }: { m: Machine; now: number; compactMo
       <div className="flex items-end justify-between gap-3">
         <div className="flex min-w-0 items-baseline gap-2" title={sub || undefined}>
           <span className="flex-none text-xs font-semibold uppercase tracking-wide text-muted-foreground">5h</span>
-          <span className="min-w-0 truncate text-sm">{m.name}</span>
+          <span className="min-w-0 truncate text-sm" title={m.sharedWith?.length ? "one Claude login, one window" : undefined}>{[m.name, ...(m.sharedWith ?? [])].join(" + ")}</span>
         </div>
         <div className="flex flex-none items-baseline gap-2">
           {spend
@@ -255,6 +256,12 @@ function TokLine({ t }: { t: Tok }) {
   );
 }
 
+/** Machines on one Claude login share a window: draw it once, under the first of them. */
+function onePerLogin(ms: Machine[]): Machine[] {
+  const drawn = new Set<string>();
+  return ms.filter((m) => { if (drawn.has(m.name)) return false; drawn.add(m.name); (m.sharedWith ?? []).forEach((n) => drawn.add(n)); return true; });
+}
+
 function MachineBlock({ m, now, compactMode = false }: { m: Machine; now: number; compactMode?: boolean }) {
   return (
     <section className="flex flex-col gap-3">
@@ -320,7 +327,7 @@ function UsageTab({ threadId }: { threadId: string }) {
   if (!data) return <div className="px-3 py-3 text-sm text-muted-foreground">Reading usage…</div>;
   const th = data.thread;
   const mine = data.machines.find((m) => m.hostId === th?.machine.hostId);
-  const others = data.machines.filter((m) => m !== mine);
+  const others = onePerLogin(data.machines.filter((m) => m !== mine && !(mine?.sharedWith ?? []).includes(m.name)));
   const turns = (th?.turns ?? []).filter((t) => t.tok.calls > 0);
   const maxTurn = Math.max(1, ...turns.map((t) => t.tok.weighted));
   const share = new Map(th?.windowShare.map((s) => [s.id, s.share]) ?? []);
@@ -399,7 +406,7 @@ function UsageCard() {
   if (!data) return <div className="p-3 text-sm text-muted-foreground">Reading usage…</div>;
   return (
     <div className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto p-3">
-      {data.machines.length ? data.machines.map((m) => <MachineBlock key={m.hostId} m={m} now={data.now} compactMode />) : <p className="text-sm text-muted-foreground">No sessions in the last 7 days.</p>}
+      {data.machines.length ? onePerLogin(data.machines).map((m) => <MachineBlock key={m.hostId} m={m} now={data.now} compactMode />) : <p className="text-sm text-muted-foreground">No sessions in the last 7 days.</p>}
     </div>
   );
 }
