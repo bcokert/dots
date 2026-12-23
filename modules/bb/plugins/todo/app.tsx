@@ -184,6 +184,8 @@ button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(
 .td-sub { margin-left: 15px; font: 500 var(--cl-text-11, 11px)/14px var(--cl-font-mono, ui-monospace, monospace); letter-spacing: var(--cl-track-mono, .04em); text-transform: uppercase; color: var(--cl-text-muted, var(--muted-foreground)); }
 .td-none { padding: var(--cl-space-5, 12px) var(--cl-space-4, 8px); font: 500 var(--cl-text-11, 11px)/16px var(--cl-font-mono, ui-monospace, monospace); letter-spacing: var(--cl-track-mono, .04em); text-transform: uppercase; color: var(--cl-text-muted, var(--muted-foreground)); }
 .td-err { padding: var(--cl-space-4, 8px); font-size: var(--cl-text-13, 13px); color: var(--cl-attention, var(--destructive)); }
+/* a reminder, never a block (musts before wants): one quiet line above the list, gone on the next action or after 10s */
+.td-note { padding: var(--cl-space-4, 8px); font-size: var(--cl-text-13, 13px); color: var(--cl-wobble, var(--muted-foreground)); }
 /* floating blues: an outer panel (thin edge, the panel gradient), see-through until hovered so it hides nothing */
 .td-float { border: 1px solid var(--cl-line, var(--border)); border-radius: var(--cl-radius-lg, 4px); overflow: hidden; font-size: var(--cl-text-14, 14px);
   background: linear-gradient(180deg, color-mix(in srgb, var(--cl-panel-2, var(--background)) 55%, transparent), color-mix(in srgb, var(--cl-panel, var(--background)) 55%, transparent));
@@ -329,7 +331,10 @@ function TodoList({ path, nav, prefs, setPrefs, depth = 0, inBlue }: { inBlue?: 
   useEffect(refetch, [refetch]);
   useRealtime(CHANGED, refetch);
   useEffect(() => { window.addEventListener("todo-moved", refetch); return () => window.removeEventListener("todo-moved", refetch); }, [refetch]);
-  const act = (p: Promise<unknown>) => p.then(refetch, (e: Error) => setError(e.message));
+  // The app answers a frog with `warnings` when musts in its domain wait (a reminder, the frog is set): show the first.
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 10000); return () => clearTimeout(t); }, [note]);
+  const act = (p: Promise<unknown>) => p.then((r) => { setNote((r as { warnings?: { message: string }[] } | null)?.warnings?.[0]?.message ?? null); refetch(); }, (e: Error) => setError(e.message));
 
   if (error) return <div className="td-err">{error}</div>;
   if (!list) return null;
@@ -345,6 +350,7 @@ function TodoList({ path, nav, prefs, setPrefs, depth = 0, inBlue }: { inBlue?: 
 
   return (
     <div className="flex flex-col">
+      {note ? <div className="td-note" role="status">{note}</div> : null}
       {items.map((it, n) => it.child
         ? <NsRow key={it.id} item={it} child={it.child} parent={path} nav={nav} prefs={prefs} setPrefs={setPrefs} depth={depth} drag={dragProps(it, n)} inBlue={inBlue ?? blueProjects.get(path)} onBlue={() => act(rpc.call("item", { path, id: it.id, fields: { frog: it.blue ? null : today() } }))} />
         : (
