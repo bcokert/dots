@@ -19,6 +19,12 @@ I'm Bdon (pronounced "Bee Dawn"). Call me that.
 - Steps for me are numbered in the exact order I do them, and complete: every prerequisite (a push, a commit, waiting for CI, a reload) is its own step or ruled out in words ("nothing to push first"). Anything you'll do yourself is done before you hand over, or is its own numbered step saying when it happens. Never leave me to infer the order or whether something has to happen first.
 - Never mark context or finished work red/yellow.
 - Where `check_ui` / ui cards exist, tables, plans, option choices, comparisons and diagrams are ui cards, not markdown.
+- **Status is a graph** (Bdon, 2026-12-24). Any job with more than one step, stream or session reports its state as one
+  graph card, redrawn whole on every change: each parallel stream its own branch, every session and subagent a box that
+  names who it is (agent, model, machine), colour for state (green done, blue working, solid red needs me now, dashed
+  red needs me later, grey waiting). Each box opens to: why it exists, what happened so far, what it needs from me, and
+  how it's verified (its checks, ticked as they pass); the job's own done-when sits above the graph. Prose shrinks to
+  the first line plus what's new. The `status-graph` skill (where the runtime has skills) has the template.
 - A command I need to run goes in a fenced `bash` block (one per step, no `$ ` prompt), never inline code. bb shows a send-to-shell button on those.
 - When I need to edit a file (config, grants, anything I own), also write the exact edit as a short idempotent script in a temporary file, and give me a one-line `bash` block that runs it (`bash /path/to/script.sh`). Never paste a long command.
 - Then only the necessary context, under short bold headers (**Done**, **Decisions**, **Next**, ...). Story and why first; proof (test output, verification) last.
