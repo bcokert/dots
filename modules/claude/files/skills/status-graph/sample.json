@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "goal": "Move the nightly report job to the new scheduler and retire the old cron entry, without a gap in reports. Two streams run in parallel (the job itself and its alerting) and meet at the cutover.",
+  "doneWhen": [
+    { "name": "Two nights of reports arrive on the new scheduler", "status": "untested" },
+    { "name": "The old cron entry is removed", "status": "untested" },
+    { "name": "Alert fires on a forced failure", "status": "claimed", "note": "builder says so; not rerun" }
+  ],
+  "nodes": [
+    { "id": "plan", "doer": "Me, lead", "title": "Plan and slice the move", "state": "done", "why": "Splits the move into a job stream and an alerting stream so they can run side by side.", "sofar": "Plan agreed; two slices, cutover last.", "needs": "Nothing", "checks": [{ "name": "Plan approved", "status": "passed" }] },
+    { "id": "job", "doer": "Sonnet builder", "title": "Port the report job", "state": "done", "why": "The job has to run under the new scheduler before anything can cut over.", "sofar": "Ported and run once by hand; output matches the old job's.", "needs": "Nothing", "checks": [{ "name": "Output diff against the old job is empty", "status": "passed" }, { "name": "Runs from a clean checkout", "status": "passed" }] },
+    { "id": "alerts", "doer": "Sonnet builder", "title": "Add failure alerts", "state": "run", "thread": "thr_example001", "why": "A silent failure after cutover is the main risk, so alerts come before it.", "sofar": "Alert rule written; wiring it to the notifier.", "needs": "Nothing", "checks": [{ "name": "Alert fires on a forced failure", "status": "claimed", "note": "not rerun yet" }, { "name": "No alert on a clean run", "status": "untested" }] },
+    { "id": "creds", "doer": "You", "title": "Grant the scheduler its token", "state": "red", "why": "The new scheduler needs a read token for the report source; only you can issue one.", "sofar": "Asked once; the builder is blocked on it for the live run.", "needs": "Create a read-only token and drop it in the secrets file on the server.", "checks": [{ "name": "Token present and read-only", "status": "untested" }] },
+    { "id": "cut", "doer": "Me, lead", "title": "Cut over and remove the old entry", "state": "wait", "why": "The step that makes the move real: switch, watch two nights, delete the old cron entry.", "sofar": "Not started; waits on the job, the alerts and the token.", "needs": "Your yes on the night it flips", "checks": [{ "name": "Two nights of reports", "status": "untested" }, { "name": "Old entry removed", "status": "untested" }] },
+    { "id": "retro", "doer": "Haiku helper", "title": "Write the one-line runbook", "state": "wait", "why": "So the next person knows where the job lives.", "sofar": "Not started.", "needs": "Nothing", "checks": [] }
+  ],
+  "edges": [["plan", "job"], ["plan", "alerts"], ["job", "creds"], ["job", "cut"], ["alerts", "cut"], ["creds", "cut"], ["cut", "retro"]]
+}

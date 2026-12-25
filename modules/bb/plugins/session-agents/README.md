@@ -83,6 +83,7 @@ bb session-agents tag [--thread <id>] [--group <name>] [--spawned-by <id>] [--pr
 bb session-agents show [--thread <id>]
 bb session-agents list [--json] [--needs-bdon]
 bb session-agents tidy [--dry-run]
+bb session-agents publish (--json "$(cat <file>)" | --clear) [--thread <id>]
 ```
 
 - `--thread` defaults to the session running the command. Tagging another session defaults `--spawned-by` to the
@@ -96,10 +97,31 @@ bb session-agents tidy [--dry-run]
 - `tidy` moves every live child tagged into another group than its parent's out of the nest. Idempotent; `--dry-run` lists.
 - Only the options you pass change. `--group ""` clears the group, `--priority none` clears priority, reason and since.
   `needs-bdon` also stores `tier` (default 2, kept on a re-tag) and `since` (ISO time, set on the change into it); `show` prints them. `--tier` only goes with needs-bdon.
+- `publish` stores a session's status graph (below). The CLI runs in the bb server, which can't see the caller's
+  environment or disk, so the usual call passes the file's text: `--json "$(cat "$BB_THREAD_STORAGE/status-graph.json")"`.
+  It prints counts only; an invalid file fails with the bad paths (`nodes[2].state: ...`),
+  never the field contents. `--clear` removes the graph. `show` adds one line with the counts and `publishedAt`.
 - Tags are this plugin's thread metadata. The app polls them every 15 s.
+
+## Status graphs
+
+A session's status graph (the `status-graph` skill's file, shape v1: goal, done-when checks, nodes with state, why, so
+far, needs and checks, and edges "from finishes before to") is published once and read from one place, so the card Bdon
+sees and the session canvas can't disagree. `graph.ts` holds the schema (zod, strict: unknown keys fail, ids unique,
+every edge between existing nodes, no self-edges, no cycles) and the caps: titles 120, doer 60, why/sofar/needs 1500,
+check names 200, notes 400, 60 nodes, 200 edges, 32 KB serialized.
+
+- **Where:** the plugin's KV (`bb.storage.kv`), key `graph:<threadId>` = `{ publishedAt, graph }`. Not thread metadata:
+  the session list polls all of that every 15 s. Archiving a session removes its entry (swept whenever `graphs` runs).
+- **Read path:** the `graphs` RPC (live sessions only) is the only way graph text leaves the server; the canvas calls it.
+- **Safety:** session text includes untrusted content. No CLI command or agent tool returns another session's graph text:
+  `publish` and `show` print counts. A graph with `"untrusted": true` marks its node. Pages render it as plain text only.
 
 ## Checks
 
+`node graph.test.mjs` covers the graph rules (each one rejecting, counts, errors that never echo contents) and publish,
+read and clear against an in-memory KV. The SDK's `createFakePluginHost` would run `server.ts` itself, but it needs
+`cron-parser` (not installed here), and `server.ts` imports `./derive` without an extension, which plain node can't load.
 `node derive.test.mjs` covers group inheritance (bb children follow their parent), loose names, child vs sibling, the
 header and backlink rule, ordering, pips, the parked rule and the needs-bdon clearing rule.
 

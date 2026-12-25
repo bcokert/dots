@@ -14,49 +14,48 @@ Every status message in a job with more than one step, stream or session: after 
 subagent or child session reports, whenever he acts. Redraw the whole graph each time (the current state, not a diff).
 A one-step job or a yes/no answer needs no graph.
 
-## Shape
+## How
 
-One `ui` card:
+One file is the source: the card Bdon reads and the graph the session canvas shows both come from it, so they can't disagree.
 
-1. A collapsed `Details("The goal ...")`: the job's outcome and why it needs this many pieces, in two or three sentences.
-2. A collapsed `Details("Done when ...")`: the job's (phase's) verification, as `Acceptance([...])`, each check
-   passed / failed / untested.
-3. `Diagram(mermaid, details)`: `flowchart LR`, a `subgraph` per state group (Built, Working now, Needs you now, Later),
-   arrows for what waits on what. Parallel streams are parallel branches. Every box names its doer on the first line
-   (`Sonnet builder`, `Personal, host`, `Vidyard, laptop`, `Me, lead`, `You`), then what it is. A working box adds
-   `⟳ working` to its label.
-4. A `Row` of three `Metric`s: needs you, working now, done (n of m).
-5. A one-line key (colours) under it.
+1. Write `$BB_THREAD_STORAGE/status-graph.json` (the whole current state, not a diff). `sample.json` next to this file is a model.
+2. Publish it (counts only come back; it fails with the bad paths if the file is invalid):
 
-Classes (copy them):
-
-```
-classDef done fill:#1f7a3a,color:#fff,stroke:#1f7a3a
-classDef run fill:#1d4ed8,color:#fff,stroke:#1d4ed8
-classDef red fill:#b42318,color:#fff,stroke:#b42318
-classDef red2 fill:#fff,color:#b42318,stroke:#b42318,stroke-dasharray:4
-classDef wait fill:#fff,color:#555,stroke:#999
+```bash
+bb session-agents publish --json "$(cat "$BB_THREAD_STORAGE/status-graph.json")"
 ```
 
-## Each box's detail
+3. Render the card: `node ~/.claude/skills/status-graph/render.mjs`. It prints the `ui` block.
+4. `check_ui` it, then send it. No genui in the session: `node ~/.claude/skills/status-graph/render.mjs --list` prints the short nested list (stream, box, state, what it needs from him).
 
-Define once, then give every node the same four parts:
+## The file
 
 ```
-ctx = (why, sofar, you, checks) => Stack([KeyValue([["Why it exists", why], ["What happened so far", sofar], ["What it needs from you", you]]), Details("How it's verified", [Acceptance(checks)])])
+{ "v": 1, "title": "...", "goal": "...", "doneWhen": [check], "nodes": [node], "edges": [["from", "to"]], "untrusted": true }
+node  = { "id", "doer", "title", "state", "why", "sofar", "needs", "checks": [check], "thread": "thr_..." }
+check = { "name", "status": "passed|failed|untested|claimed", "note" }
 ```
 
-- **Why it exists**: its purpose in the job, so he can place it without remembering the thread.
-- **What happened so far**: the history that matters (decisions, who did it, surprises, fixes), in plain words.
-- **What it needs from you**: "Nothing", or exactly what and why it's his (and where: which session, which machine).
-  A red box also gets a `Callout(..., tone: "bad")` with the one action, and `Steps` if it is several.
-- **How it's verified**: the box's checks from its brief's "Done when" / "Verify", each `passed`, `failed`,
-  `untested` (not yet run) or `claimed` (someone said so, not checked by you), with a short note.
-- A box that is a session in the same bb project adds `Threads([id])` (live status). Sessions in other projects
-  are named by title: `Threads` can't see them.
+- `title` (optional, 80) is the card's title: the job's name.
+- `state`: `done`, `run` (working now), `red` (needs him now), `red2` (needs him later), `wait`.
+- An edge means "from finishes before to". Parallel streams are parallel branches; no cycles. `id` is `[A-Za-z0-9_-]`, up to 40.
+- `doer` names who does it, first thing on the box: `Sonnet builder`, `Personal, host`, `Vidyard, laptop`, `Me, lead`, `You`. `title` is what it is.
+- `untrusted: true` when this session read untrusted content (mail, web, work data).
+- Plain text only, no markdown. Caps: title 120, doer 60, why/sofar/needs 1500, 60 nodes, 32 KB total.
+
+The card has: a collapsed goal, a collapsed done-when, the diagram (Built, Working now, Needs you now, Later), three metrics
+(needs you now, working now, done n of m) and a one-line key. A box that has a `thread` in the same bb project shows its live status.
+
+## Each box's four parts
+
+- **why**: its purpose in the job, so he can place it without remembering the thread.
+- **sofar**: the history that matters (decisions, who did it, surprises, fixes), in plain words.
+- **needs**: "Nothing", or exactly what and why it's his (and where: which session, which machine). A red box also gets
+  a callout with it.
+- **checks**: the box's checks from its brief's "Done when" / "Verify", each `passed`, `failed`, `untested` (not yet run)
+  or `claimed` (someone said so, not checked by you), with a short note.
 
 ## Rules
 
 - Same information as the session list, better placed: nothing in the prose that the graph holds.
 - Check with `check_ui` before sending.
-- No genui in the session: a short nested list in the same order (stream, box, state, what it needs from him).

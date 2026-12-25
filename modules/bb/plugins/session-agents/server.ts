@@ -4,10 +4,13 @@ import { PluginCliError, cliCommand, defineCli, defineRpcContract, type BbPlugin
 import { z } from "zod";
 import { execFile } from "node:child_process";
 import { answeredSince, groupKey, leavesNest, tierPlan, type Ctx, type Meta, type Thr, type TurnEvent } from "./derive";
+import { clearPublished, countsLine, parseGraph, publish, publishedThreads, readPublished } from "./graph";
 
 export const rpcContract = defineRpcContract({
   // Open todo claims ({ path, list, id, text, doing, thread, claimed }[]) from the todo app's API; [] without a token.
   claims: { input: z.null(), output: z.any() },
+  // Every live session's published status graph, [{ thread, publishedAt, graph }]. The only read path for graph text: no CLI or agent tool returns it.
+  graphs: { input: z.null(), output: z.any() },
 });
 
 export default async function plugin(bb: BbPluginApi) {
@@ -22,6 +25,7 @@ export default async function plugin(bb: BbPluginApi) {
   // Claims come from the todo app's HTTP API only. Always start, token or not; without one the answer is [] (no marks).
   let warned = false;
   bb.rpc.register(rpcContract, {
+    graphs: () => graphs(),
     claims: async () => {
       const { todoUrl, accessClientId, accessClientSecret } = await settings.get();
       if (!accessClientId || !accessClientSecret) {
@@ -41,6 +45,18 @@ export default async function plugin(bb: BbPluginApi) {
       return Array.isArray(json) ? json : [];
     },
   });
+
+  // Graphs live in the plugin's KV (not thread metadata, which the list polls). Archiving a session drops its graph: swept on each read.
+  const graphs = async () => {
+    const live = new Set((await bb.sdk.threads.list({ archived: false })).map((t) => t.id));
+    const out: { thread: string; publishedAt: string; graph: unknown }[] = [];
+    for (const id of await publishedThreads(bb.storage.kv)) {
+      if (!live.has(id)) { await clearPublished(bb.storage.kv, id); continue; }
+      const p = await readPublished(bb.storage.kv, id);
+      if (p) out.push({ thread: id, ...p });
+    }
+    return out;
+  };
 
   const str = (description: string) => ({ type: "string", description }) as const;
   const target = (thread: string | undefined, ctx: { threadId?: string }) => {
@@ -225,12 +241,33 @@ export default async function plugin(bb: BbPluginApi) {
             return { exitCode: 0, stdout: moves.length ? `${options["dry-run"] ? "would move" : "moved"}:\n${lines.join("\n")}\n` : "nothing to move\n" };
           },
         }),
+        publish: cliCommand({
+          summary: "Publish a session's status graph (the status-graph skill's file) so the canvas and the card read one source",
+          description: "The CLI runs in the bb server, which can't see the caller's environment or disk: pass the file's text with --json \"$(cat file)\". Prints counts only.",
+          options: {
+            json: str("The graph's JSON text (the usual way: --json \"$(cat $BB_THREAD_STORAGE/status-graph.json)\")"),
+            thread: str("Session (thread) id; default: the one running this command"),
+            clear: { type: "boolean", description: "Remove the session's published graph instead" },
+          },
+          constraints: [{ kind: "at-most-one", options: ["json", "clear"] }],
+          async run({ options }, ctx) {
+            const threadId = target(options.thread, ctx);
+            if (options.clear) { await clearPublished(bb.storage.kv, threadId); return { exitCode: 0, stdout: `cleared ${threadId}\n` }; }
+            if (options.json === undefined) throw new PluginCliError("no graph given", { code: "no_graph", hint: "Pass --json \"$(cat $BB_THREAD_STORAGE/status-graph.json)\"." });
+            const res = parseGraph(options.json);
+            if (!res.ok) throw new PluginCliError(`invalid status graph:\n${res.errors.map((e) => `  ${e}`).join("\n")}`, { code: "invalid_graph", hint: "Fix the paths above in the file and publish again." });
+            const p = await publish(bb.storage.kv, threadId, res.graph);
+            return { exitCode: 0, stdout: `published ${threadId}: ${countsLine(p.graph)}\n` };
+          },
+        }),
         show: cliCommand({
           summary: "Show a session's tags",
           options: { thread: str("Session (thread) id; default: the one running this command") },
           async run({ options }, ctx) {
             const threadId = target(options.thread, ctx);
-            return { exitCode: 0, stdout: show(threadId, await bb.sdk.threads.getPluginMetadata({ threadId })) };
+            // Counts only: no CLI returns a session's graph text (plan: Safety).
+            const g = await readPublished(bb.storage.kv, threadId);
+            return { exitCode: 0, stdout: show(threadId, await bb.sdk.threads.getPluginMetadata({ threadId })) + (g ? `graph: ${countsLine(g.graph)}, published ${g.publishedAt}\n` : "") };
           },
         }),
       },
