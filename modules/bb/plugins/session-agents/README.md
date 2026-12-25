@@ -117,13 +117,52 @@ check names 200, notes 400, 60 nodes, 200 edges, 32 KB serialized.
 - **Safety:** session text includes untrusted content. No CLI command or agent tool returns another session's graph text:
   `publish` and `show` print counts. A graph with `"untrusted": true` marks its node. Pages render it as plain text only.
 
+## Graph page
+
+A **Graph** page in bb's navigation (`graph-page.tsx`, path `graph`): every live session on one pan/zoom canvas, beside
+the session list, not replacing it. The nav entry carries a badge: how many sessions wait on Bdon ("N need you",
+critical when any is tier 1, warning when only tier 2, none at zero). The badge hook only reads the sidebar threads and
+the tags below, so it never fetches.
+
+- **Shows:** a band per group (same groups, same order and same spawner rule as the list: `derive.ts` `groupBlocks`
+  feeds both `layout` and `bands`); sessions as boxes in trees under their spawner, a line to the spawner (dashed when
+  it is in another group), a row of step pips on each. Tap a band's name to fold the group into one summary box; the
+  small box on a session's right edge folds its children. Tap a session to open its published status graph below it (laid out
+  by its edges, left to right, parallel streams in parallel rows; running subagents hang under the running steps); tap it
+  again to close it. Tap a step for its full box: why, so far, what it needs from you, each check with its status and
+  note, who does it. A session's own detail: goal, done-when checks, then bb's facts (agent, started, project, group,
+  spawner), and "Open session". One that hasn't published shows bb's facts only. **Everything** opens every graph.
+  Needs-you chips in the toolbar unfold to, pan to and select their session.
+- **State of a session** (`sessionState`): tier 1 needs-bdon = red, tier 2 = dashed red (both even while it runs), else
+  running (bb status active, starting or pending) = blue, else done when its published graph has steps and all are done,
+  else idle. bb has no "finished" signal, so a session that never published is never done. Blocking and urgent are marks
+  on the box, not states. A graph marked `untrusted` shows a small eye on its box.
+- **Data, only while the page is open:** sessions and status from bb's sidebar threads; the tags from the overlay's
+  15 s poll (`tags.ts` is the shared store, so there is one poll); graphs from the `graphs` RPC every 15 s; the
+  timelines of running sessions (subagents) every ~4 s, one after another. Every timer stops on unmount; the age square
+  in the toolbar goes amber after 45 s without graphs and red when the call fails.
+- **Safety:** every string from a graph or a thread is drawn as React text (no `dangerouslySetInnerHTML`, no markdown,
+  no links, no images, no `href` from data). The only navigation is `toThread(id)` to a bb thread: the session's own, or
+  a step's `thread` id when that session is live. The page and server call only bb and the existing claims RPC.
+- **Keys and touch:** the canvas is focusable: arrows pan, `+`/`-` zoom, `0` or `f` fits, Escape closes the detail and
+  the open graph. Tab visits band names, session boxes, fold toggles and steps in reading order (real `role=button`
+  elements; Enter or Space acts), with a focus ring and the view following focus. One finger pans, two pinch, a drag
+  never taps; `touch-action: none` is on the canvas only. Reduced motion stops the running pulse.
+- **Layout:** toolbar on top, canvas filling the rest; the detail panel sits at the right when the page is 780px wide or
+  more, else docked under the canvas (not over it, so the selected box stays visible and the canvas keeps its view).
+
 ## Checks
 
 `node graph.test.mjs` covers the graph rules (each one rejecting, counts, errors that never echo contents) and publish,
 read and clear against an in-memory KV. The SDK's `createFakePluginHost` would run `server.ts` itself, but it needs
 `cron-parser` (not installed here), and `server.ts` imports `./derive` without an extension, which plain node can't load.
 `node derive.test.mjs` covers group inheritance (bb children follow their parent), loose names, child vs sibling, the
-header and backlink rule, ordering, pips, the parked rule and the needs-bdon clearing rule.
+header and backlink rule, ordering, pips, the parked rule and the needs-bdon clearing rule, and the graph page: the
+shared group and spawner structure (same as the list's), band order, trees, folds, cross-group edges, session state,
+the step layout (two parallel streams, joins, no edges, one node, cycles, subagents), reading graphs defensively, and
+the shared agent lookup. The page itself is checked with `npx tsc --noEmit -p .` and a Playwright harness (outside the
+repo: the SDK stubbed, a ten-session fixture, Chromium 1440x900 and WebKit iPhone 15, real clicks, a drag, a wheel and a
+pinch, Tab/Enter/Escape, a touch tap, no console errors).
 
 ## How the list is ordered
 

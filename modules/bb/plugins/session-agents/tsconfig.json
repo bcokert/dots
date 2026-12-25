@@ -19,6 +19,10 @@
   "include": [
     "server.ts",
     "graph.ts",
-    "app.tsx"
+    "app.tsx",
+    "graph-page.tsx",
+    "derive.ts",
+    "agents.ts",
+    "tags.ts"
   ]
 }

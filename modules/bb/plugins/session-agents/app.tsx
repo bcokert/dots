@@ -33,27 +33,19 @@ import {
   useSettings,
 } from "@get-bb/plugin-sdk/app";
 import { colorFor, jobsOf, phasedTitle, type Job } from "./jobs";
-import { groupKey, groupOf, isHealth, layout, pipsFor, waitingOn, waitingTip, type Ctx, type Meta } from "./derive";
+import { groupKey, groupOf, isHealth, isRunning, layout, needsTier, pipsFor, prioMark, waitingOn, waitingTip, type Ctx, type Meta } from "./derive";
+import { RT_SHAPES, SHAPES, agentFor, parseNames, shapesSvg, subsFromTimeline, type Agent, type Row, type Sub } from "./agents";
+import { publishTags } from "./tags";
+import { GraphPage, useGraphBadge } from "./graph-page";
 import type { rpcContract } from "./server";
 
 const svg = (body: string) =>
   `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'>${body}</svg>`)}")`;
-const HOUSE = svg("<path d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/>");
-// Claire, Bdon's chief of staff: a segmented ring around a solid core (Bdon 2026-11-26).
-const RING = svg("<path d='M12 2.5a9.5 9.5 0 0 1 8.2 4.7M21.4 12a9.5 9.5 0 0 1-4.7 8.2M12 21.5a9.5 9.5 0 0 1-8.2-4.7M2.6 12a9.5 9.5 0 0 1 4.7-8.2'/><circle cx='12' cy='12' r='4.2' fill='black'/>");
-// Vidyard (both agents; only the host badge tells them apart): a video frame with a solid play wedge. Not the company's mark.
-const VIDEO = svg("<rect x='2.5' y='5' width='19' height='14' rx='3'/><path d='M10 9v6l5-3z' fill='black'/>");
-// Personal (the Clarity host): a gem, for clarity.
-const GEM = svg("<path d='M6.5 4h11l4 5.5L12 21 2.5 9.5z'/><path d='M2.5 9.5h19'/>");
-// MuseBouche, the researcher: a magnifying glass.
-const LENS = svg("<circle cx='10.5' cy='10.5' r='6.5'/><path d='M15.5 15.5 21 21'/>");
-// Small icons, drawn bolder so they read at 8px. Claude: a six-ray asterisk (not Anthropic's mark). Muse: a four-point
-// sparkle. Host: a solid window with a thick ">" cut out of it, so it still reads tiny.
-const CLAUDE = svg("<path d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2' stroke-width='3.4'/>");
-const MUSE = svg("<path d='M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10 5.8-.7 9.3-4.2 10-10z' fill='black' stroke-width='1.2'/>");
+const SHAPE_SVG = Object.fromEntries(Object.entries(SHAPES).map(([k, v]) => [k, svg(shapesSvg(v))]));
+// Host: a solid window with a thick ">" cut out of it, so it still reads tiny.
 const HOSTMARK = svg("<defs><mask id='h'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3.5 2.5L7 14.5M13 15.5h4.5' stroke='black' stroke-width='3.2'/></mask></defs><rect x='1' y='3' width='22' height='18' rx='3.5' fill='black' stroke='none' mask='url(#h)'/>");
-const ICONS: Record<string, string> = { claire: RING, vidyard: VIDEO, clarity: GEM, researcher: LENS, house: HOUSE };
-const RUNTIMES: Record<string, string> = { claude: CLAUDE, muse: MUSE };
+const ICONS = SHAPE_SVG;
+const RUNTIMES: Record<string, string> = Object.fromEntries(Object.entries(RT_SHAPES).map(([k, v]) => [k, svg(shapesSvg(v))]));
 
 // A subagent (a Claude Code Agent-tool delegation): a square with a smaller one inside it, a part of its lead's work, not
 // an agent of its own. Drawn smaller (9px) and dimmer than the agent icon. The cog is taken: it means an app.
@@ -195,42 +187,6 @@ li.sa-subs { margin: -6px 0 6px 25px; list-style: none; }
 .sa-sub-model { flex: none; opacity: .6; font-size: 10px; }
 `;
 
-/** What an agent looks like: its icon, runtime and whether it's a Host agent (else a pod). `from` is the slug the
- * Clarity theme colours chat turns by (data-sa-from); it keeps the older names until the theme learns the new ids. */
-type Look = { icon: string; rt: "claude" | "muse" | ""; host: boolean; from: string };
-const ROSTER: Record<string, Look> = {
-  claire: { icon: "claire", rt: "claude", host: false, from: "claire" },
-  "vidyard-clarity": { icon: "vidyard", rt: "claude", host: false, from: "work" },
-  musebouche: { icon: "researcher", rt: "muse", host: false, from: "musebouche" },
-  personal: { icon: "clarity", rt: "claude", host: true, from: "personal-host" },
-  vidyard: { icon: "vidyard", rt: "claude", host: true, from: "work-host" },
-  retired: { icon: "house", rt: "", host: false, from: "personal" }, // the removed Claude Personal Pod
-};
-/** Machine name (lower case, one space) -> agent id: the new names and the old ones. A name not here gets a house with no
- * badges. The agentNames setting adds to it ("Some Machine=vidyard, Other=personal"). */
-const NAMES: Record<string, string> = {
-  personal: "personal", "claude personal host": "personal",
-  vidyard: "vidyard", "claude vidyard host": "vidyard",
-  claire: "claire", "claire personal pod": "claire",
-  "vidyard clarity": "vidyard-clarity", "claude vidyard pod": "vidyard-clarity",
-  musebouche: "musebouche", "muse meta pod": "musebouche",
-  "claude personal pod": "retired",
-};
-const UNKNOWN: Look = { icon: "house", rt: "", host: false, from: "personal" };
-const norm = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
-const parseNames = (value: unknown): Record<string, string> => {
-  const out: Record<string, string> = {};
-  for (const part of String(value ?? "").split(/[,\n]/)) {
-    const [name, id] = part.split("=").map((x) => x?.trim() ?? "");
-    if (name && id) out[norm(name)] = id;
-  }
-  return out;
-};
-type Agent = Look & { id: string; name: string };
-const agentFor = (name: string, extra: Record<string, string>): Agent => {
-  const id = extra[norm(name)] ?? NAMES[norm(name)] ?? "";
-  return { ...(ROSTER[id] ?? UNKNOWN), id: ROSTER[id] ? id : "", name };
-};
 /** The icon cluster's data attributes, for a row's provider icon or the header's span. */
 const clusterAttrs = (a: Agent) => ({ "data-sa-rt": a.rt || undefined, "data-sa-host": a.host ? "" : undefined });
 
@@ -249,39 +205,6 @@ const roleOf = (t: Thr, all: Map<string, Thr>, projects: Map<string, string>, ag
   return { role: "lead", by, tip: `Lead · started by ${by}` };
 };
 
-
-/** One subagent of a thread's latest turn. */
-type Sub = { id: string; name: string; model: string | null; state: "running" | "done" | "error" };
-type Row = Record<string, unknown> & { kind?: string; workKind?: string; children?: Row[] };
-const str = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
-/** A turn's delegation rows (Claude Code Agent-tool calls) as subagents. Only the latest turn counts. */
-const subsFromTimeline = (rows: readonly Row[], active: readonly Row[]): Sub[] => {
-  const turn = [...rows].reverse().find((r) => r.kind === "turn");
-  const flat: Row[] = turn ? (turn.children ?? []) : [...rows];
-  // A background agent's delegation row closes at launch; its real state is a "workflow" task row (local_agent)
-  // with the same description, here or among bb's active background work.
-  const tasks = [...active, ...flat].filter((r) => r.taskType === "local_agent" && (r.kind === "work" || active.includes(r)));
-  const out: Sub[] = [];
-  for (const r of flat) {
-    if (r.kind !== "work" || r.workKind !== "delegation") continue;
-    const id = str(r.callId) ?? str(r.id);
-    if (!id) continue;
-    const pres = r.presentation as { title?: unknown; detail?: unknown } | null | undefined;
-    // detail reads like "Explore agent · model sonnet · effort high"
-    const model = (str(pres?.detail) ?? "").split("·").map((p) => p.trim()).find((p) => /^model\s+/i.test(p))?.replace(/^model\s+/i, "") ?? null;
-    let state: Sub["state"] = r.status === "pending" ? "running" : r.status === "completed" ? "done" : "error";
-    if (r.background === true && state === "done") {
-      const name = str(r.description);
-      const i = tasks.findIndex((t) => str(t.description) === name);
-      if (i >= 0) {
-        const t = tasks.splice(i, 1)[0]!;
-        state = t.taskStatus === "failed" ? "error" : t.taskStatus === "completed" ? "done" : "running";
-      }
-    }
-    out.push({ id, name: str(r.description) ?? str(pres?.title) ?? "Subagent", model, state });
-  }
-  return out;
-};
 
 function SessionAgents() {
   const sdk = useSdk();
@@ -319,7 +242,7 @@ function SessionAgents() {
         if (stopped) return;
         const next = new Map<string, Meta>();
         for (const t of res.threads) if (t.metadata && Object.keys(t.metadata).length) next.set(t.threadId, t.metadata as Meta);
-        if (JSON.stringify([...next]) !== JSON.stringify([...metas.current])) { metas.current = next; bump.current(); }
+        if (JSON.stringify([...next]) !== JSON.stringify([...metas.current])) { metas.current = next; publishTags(next); bump.current(); }
       } catch { /* next tick */ }
     };
     void load();
@@ -356,7 +279,6 @@ function SessionAgents() {
     const SUB_POLL_MS = 4_000;
     const SUB_FADE_MS = 10_000;
     const subs = new Map<string, { list: Sub[]; running: boolean; until: number }>();
-    const isRunning = (t: Thr) => !t.isArchived && (t.status === "active" || t.status === "starting" || t.status === "pending");
     let polling = false;
     const pollSubs = async () => {
       if (polling || stopped) return;
@@ -614,7 +536,7 @@ function SessionAgents() {
       // Priority tint + icon, spawner glyph: on sidebar rows and the phone's recent list.
       const decorate = (id: string, row: HTMLElement, titleEl: HTMLElement | null, placed: { spawner: string | null; depth: number } | undefined) => {
         const m = metas.current.get(id);
-        const prio = m?.priority === "blocking" || m?.priority === "urgent" ? m.priority : null;
+        const prio = prioMark(m);
         if (prio) row.dataset.saPrio = prio; else delete row.dataset.saPrio;
         row.querySelector(":scope .sa-prio")?.remove();
         if (prio && titleEl) {
@@ -624,10 +546,10 @@ function SessionAgents() {
           (titleEl.parentElement!.querySelector(":scope > .sa-phase") ?? titleEl).after(el);
         }
         // Needs Bdon: person icon, second line. Cleared by the server (server.ts), so this only draws what is tagged.
-        const you = m?.priority === "needs-bdon";
+        const you = needsTier(m) !== null;
         for (const el of row.querySelectorAll(":scope .sa-me, :scope .sa-ask")) el.remove();
         if (you && titleEl) {
-          const tier = m?.tier === "1" || String(m?.tier) === "1" ? "1" : "2";
+          const tier = needsTier(m)!;
           row.dataset.saYou = tier;
           const why = m?.reason?.trim();
           const now = tier === "1";
@@ -1023,6 +945,7 @@ function SessionHeader() {
 }
 
 export default definePluginApp((app) => {
+  app.slots.navPanel({ id: "graph", title: "Graph", icon: "Waypoints", path: "graph", component: GraphPage, experimental_useBadge: useGraphBadge });
   app.slots.experimental_appOverlay({ id: "agents", component: SessionAgents });
   app.slots.experimental_appOverlay({ id: "project-order", component: ProjectOrder });
   app.slots.experimental_appOverlay({ id: "session-header", component: SessionHeader });
