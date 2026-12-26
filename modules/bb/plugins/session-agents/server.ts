@@ -9,7 +9,7 @@ import { clearPublished, countsLine, parseGraph, publish, publishedThreads, read
 export const rpcContract = defineRpcContract({
   // Open todo claims ({ path, list, id, text, doing, thread, claimed }[]) from the todo app's API; [] without a token.
   claims: { input: z.null(), output: z.any() },
-  // Every live session's published status graph, [{ thread, publishedAt, graph }]. The only read path for graph text: no CLI or agent tool returns it.
+  // Every live session's published status graph, [{ thread, publishedAt, graph }]. The only read path for graph text, for the canvas. bb can't tell its caller from the CLI (both are `client`), so agents keep off it by rule, as with `bb thread log`.
   graphs: { input: z.null(), output: z.any() },
 });
 

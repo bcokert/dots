@@ -114,8 +114,10 @@ check names 200, notes 400, 60 nodes, 200 edges, 32 KB serialized.
 - **Where:** the plugin's KV (`bb.storage.kv`), key `graph:<threadId>` = `{ publishedAt, graph }`. Not thread metadata:
   the session list polls all of that every 15 s. Archiving a session removes its entry (swept whenever `graphs` runs).
 - **Read path:** the `graphs` RPC (live sessions only) is the only way graph text leaves the server; the canvas calls it.
-- **Safety:** session text includes untrusted content. No CLI command or agent tool returns another session's graph text:
-  `publish` and `show` print counts. A graph with `"untrusted": true` marks its node. Pages render it as plain text only.
+- **Safety:** session text includes untrusted content. No command this plugin adds returns another session's graph text:
+  `publish` and `show` print counts. bb itself doesn't stop an agent from calling the RPC (`bb plugin rpc call
+  session-agents graphs`; handlers see every client as `client`), any more than it stops `bb thread log` on another
+  session, which shows more. So the rule is: no agent reads it, by convention, not by lock. A graph with `"untrusted": true` marks its node. Pages render it as plain text only.
 
 ## Graph page
 
