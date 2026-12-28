@@ -1,6 +1,12 @@
 # Agent-agnostic global instructions: one AGENTS.md, linked wherever each agent looks for its global file.
 link AGENTS.md "$HOME/.config/agents/AGENTS.md"     # neutral home for tools that take a path
-link AGENTS.md "$HOME/.claude/CLAUDE.md"            # Claude Code
+# Claude Code. A machine may generate its own CLAUDE.md that imports this one plus files of its own (the Clarity host:
+# the agent's soul); one that imports it is left alone.
+if [[ -f "$HOME/.claude/CLAUDE.md" && ! -L "$HOME/.claude/CLAUDE.md" ]] && grep -qxF "@$MODULE_DIR/files/AGENTS.md" "$HOME/.claude/CLAUDE.md"; then
+  ok "~/.claude/CLAUDE.md is this machine's own and imports AGENTS.md"
+else
+  link AGENTS.md "$HOME/.claude/CLAUDE.md"
+fi
 link AGENTS.md "$HOME/.codex/AGENTS.md"             # Codex
 link AGENTS.md "$HOME/.config/opencode/AGENTS.md"   # opencode
 
