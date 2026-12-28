@@ -28,7 +28,7 @@ if ! command -v bb >/dev/null && ! command -v npx >/dev/null && [[ "$DOTS_OS" ==
 if command -v bb >/dev/null; then bbc() { bb "$@"; }
 elif command -v npx >/dev/null; then bbc() { npx -y --package bb-app bb "$@"; }
 else ok "no bb CLI and no npx: skipping"; return 0; fi
-installed="$(bbc plugin list --json 2>/dev/null | jq -r '.plugins[] | "\(.id) \(.source)"')" \
+installed="$(bbc plugin list --json 2>/dev/null | jq -r '.plugins[] | "\(.id) \(.source)"' 2>/dev/null)" \
   || { ok "no bb server running here: skipping"; return 0; }
 
 # 1. Plugins
