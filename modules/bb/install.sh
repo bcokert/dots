@@ -2,7 +2,7 @@
 #   - every plugin in plugins/ is built and installed from its path (or rebuilt and reloaded)
 #   - third-party plugins (git_plugins) are installed from git, pinned to a reviewed commit
 #   - plugin settings are applied (per machine: machine type, then ~/.config/dots/bb.env overrides)
-#   - a nightly bb automation pulls dots and re-runs this module, so every bb server stays in sync
+#   (the sync module keeps it that way: a nightly that pulls dots and re-runs ./install.sh)
 # Skipped where no bb server answers. Uses `bb` when it's on PATH, otherwise bb's `npx --package bb-app bb`, so a
 # machine with only the bb app needs no extra install.
 #
@@ -175,20 +175,3 @@ for id in $(bbc plugin list --json | jq -r '.plugins[] | select(.source | starts
     ok "$id: Access service token"
   fi
 done
-
-# 3. Stay in sync: a nightly automation (in bb's Personal project) pulls dots and re-runs this module.
-name="dots: keep bb in sync"
-personal="$(bbc project list --include-personal --json | jq -r '.[] | select(.kind == "personal") | .id' | head -1)"
-if [[ -z "$personal" ]]; then
-  warn "no Personal project in bb: no nightly sync"
-elif bbc automation list --project "$personal" --json 2>/dev/null | jq -e --arg n "$name" '[.. | objects | select(.name? == $n)] | length > 0' >/dev/null; then
-  ok "nightly sync automation \"$name\""
-else
-  tz="$(timedatectl show -p Timezone --value 2>/dev/null || readlink /etc/localtime 2>/dev/null | sed 's#.*/zoneinfo/##')"
-  path="$HOME/.local/bin:$(dirname "$(command -v git)"):$(dirname "$(command -v node 2>/dev/null || echo /usr/bin/node)"):/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
-  script="export PATH='$path'; cd '$DOTS_DIR' && git pull --ff-only -q && ./install.sh bb"
-  bbc automation create --project "$personal" --name "$name" --cron "30 4 * * *" --timezone "${tz:-UTC}" \
-    --interpreter bash --working-directory automation-storage --timeout 600000 --script "$script" >/dev/null \
-    || fail "couldn't create the nightly sync automation"
-  fix "created nightly automation \"$name\" (04:30 ${tz:-UTC}): pulls dots, re-runs ./install.sh bb"
-fi

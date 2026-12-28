@@ -12,6 +12,7 @@ if [[ -t 1 ]]; then G=$'\e[32m' Y=$'\e[33m' R=$'\e[31m' B=$'\e[1m' N=$'\e[0m'; e
 ok()   { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
 fix()  { printf '  %s→%s %s\n' "$Y" "$N" "$*"; }
 fail() { printf '  %s✗ %s%s\n' "$R" "$*" "$N" >&2; exit 1; }
+warn() { printf '  %s⚠ %s%s\n' "$Y" "$*" "$N"; }
 step() { printf '%s%s%s\n' "$B" "$*" "$N"; }
 
 # Machine type: read from ~/.config/dots/type (or $DOTS_TYPE to preset it).
@@ -34,12 +35,19 @@ load_type() {
   set -a; source "$DOTS_DIR/types/$DOTS_TYPE.env"; set +a
 }
 
+# can_sudo: true when sudo works here without hanging: cached or passwordless, or a terminal to ask in. The nightly sync
+# runs with no terminal, so a step that needs sudo then skips with a warning instead of failing the whole run.
+can_sudo() { sudo -n true 2>/dev/null || [[ -t 0 ]]; }
+
 # pkg <name>...: install any missing OS packages (apt on linux, brew on macos).
 pkg() {
   local missing=() p
   case "$DOTS_OS" in
     linux)
       for p; do dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "ok installed" || missing+=("$p"); done
+      if (( ${#missing[@]} )) && ! can_sudo; then
+        warn "not installing ${missing[*]}: apt needs sudo and there's no terminal (run ./install.sh in one)"; return 0
+      fi
       if (( ${#missing[@]} )); then
         fix "apt install ${missing[*]}"
         sudo apt-get update -qq && sudo apt-get install -y -qq "${missing[@]}"
