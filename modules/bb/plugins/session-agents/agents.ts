@@ -35,13 +35,10 @@ export const ROSTER: Record<string, Look> = {
   vidyard: { icon: "vidyard", rt: "claude", host: true, from: "work-host" },
   retired: { icon: "house", rt: "", host: false, from: "personal" }, // the removed Claude Personal Pod
 };
-/** Machine name (lower case, one space) -> agent id: the new names and the old ones. A name not here gets a house with no
+/** Machine name (lower case, one space) -> agent id. A name not here gets a house with no
  * badges. The agentNames setting adds to it ("Some Machine=vidyard, Other=personal"). */
 export const NAMES: Record<string, string> = {
-  personal: "personal", "claude personal host": "personal",
-  vidyard: "vidyard", "claude vidyard host": "vidyard",
-  claire: "claire", "claire personal pod": "claire",
-  "vidyard clarity": "vidyard-clarity", "claude vidyard pod": "vidyard-clarity",
+  personal: "personal", vidyard: "vidyard", claire: "claire", "vidyard clarity": "vidyard-clarity",
   musebouche: "musebouche", "muse meta pod": "musebouche",
   "claude personal pod": "retired",
 };

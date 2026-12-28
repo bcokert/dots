@@ -9,9 +9,8 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
   sparkle: every agent has one) and, for a Host agent only, a small terminal at its bottom right. No terminal means a pod.
   Agent icons: HUD ring = Claire, video frame = Vidyard and Vidyard Clarity (only the terminal tells them apart), gem =
   Personal (the Clarity host), magnifier = MuseBouche, house = the retired Claude Personal Pod (no badges). The list shows
-  icons only; the top-bar chip and its details card add the agent's name. The machine's name picks the agent, new and old
-  names both ("Vidyard" and "Claude Vidyard Host", "Vidyard Clarity" and "Claude Vidyard Pod", "Claire" and "Claire
-  Personal Pod", ...); the `agentNames` setting adds more ("Machine name=agent id"). No crown or branch mark: a lead is
+  icons only; the top-bar chip and its details card add the agent's name. The machine's name picks the agent
+  ("Vidyard", "Vidyard Clarity", "Claire", ...); the `agentNames` setting adds more ("Machine name=agent id"). No crown or branch mark: a lead is
   the row with children under it, and a child is the one with the ↳.
 - **Groups:** inside a project, sessions sit under a small label with a coloured bar. Each group shows once, as one
   block: Health first, then the others by their first session's start (oldest first), then everything ungrouped.

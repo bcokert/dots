@@ -11,7 +11,7 @@
 #   BB_SESSION_LABEL=...   domain name in a session's details card, not the session list (default: DOTS_BB_LABEL from the type)
 #   BB_AGENT_NAMES=...     extra bb machine names for session-agents' icons, "Machine name=agent id, Other=id" (ids:
 #                          personal, vidyard, claire, vidyard-clarity, musebouche, retired). Personal, Vidyard, Claire,
-#                          Vidyard Clarity, MuseBouche and the old Claude ... Host / Pod names are built in (default: none)
+#                          Vidyard Clarity and MuseBouche are built in (default: none)
 #   BB_MACHINE_NAME=...    name of this bb server's own machine, the agent that runs directly on this computer, e.g.
 #                          "Personal" (default: leave bb's name alone)
 #   BB_ACCESS_CLIENT_ID=...      this computer's Cloudflare Access service token, given to every plugin that talks

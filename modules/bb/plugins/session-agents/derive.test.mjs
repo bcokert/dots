@@ -274,7 +274,7 @@ console.log("tiers ok");
 }
 {
   // agents: shared by the list and the page
-  assert.equal(agentFor("Vidyard", {}).host, true); assert.equal(agentFor("Claire Personal Pod", {}).id, "claire");
+  assert.equal(agentFor("Vidyard", {}).host, true); assert.equal(agentFor("Claire", {}).id, "claire");
   assert.equal(agentFor("Some Box", parseNames("some  box = personal")).icon, "clarity");
   assert.equal(agentFor("Nobody", {}).icon, "house");
   assert.equal(shapesSvg(SHAPES.vidyard), "<rect x='2.5' y='5' width='19' height='14' rx='3'/><path d='M10 9v6l5-3z' fill='black'/>");
