@@ -86,7 +86,6 @@ const WHO_ICONS: Record<string, string> = {
 };
 const SMALL_ICONS: Record<string, string> = {
   claude: "<path d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2' stroke-width='3.4'/>",
-  muse: "<path d='M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10 5.8-.7 9.3-4.2 10-10z' fill='black' stroke-width='1.2'/>",
   host: "<defs><mask id='h'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3.5 2.5L7 14.5M13 15.5h4.5' stroke='black' stroke-width='3.2'/></mask></defs><rect x='1' y='3' width='22' height='18' rx='3.5' fill='black' stroke='none' mask='url(#h)'/>",
 };
 // Built to the Clarity design system (dots modules/design/DESIGN.md; the life dashboard is the reference): every value is a
@@ -216,20 +215,19 @@ button.td-claim { cursor: pointer; } button.td-claim:hover { filter: brightness(
 .td-bad { display: block; padding: var(--cl-space-4, 8px) var(--cl-space-5, 12px); border-radius: var(--cl-radius-lg, 4px);
   background: color-mix(in srgb, var(--cl-attention, var(--destructive)) 10%, transparent); color: var(--cl-attention, var(--destructive)); }
 ${Object.entries(WHO_ICONS).map(([k, b]) => `.td-wi[data-i="${k}"] { --wi-icon: ${svg(b)}; }`).join("\n")}
-${["claude", "muse"].map((k) => `.td-wi[data-rt="${k}"] { --wi-rt: ${svg(SMALL_ICONS[k]!)}; }`).join("\n")}
+.td-wi[data-rt="claude"] { --wi-rt: ${svg(SMALL_ICONS.claude!)}; }
 .td-wi[data-host] { --wi-host: ${svg(SMALL_ICONS.host!)}; }
 `;
-type Agent = { name: string; i: string; c: "personal" | "work" | "bdon" | "app" | "unk" | "retired"; rt?: "claude" | "muse"; host?: boolean; cl?: boolean };
+type Agent = { name: string; i: string; c: "personal" | "work" | "bdon" | "app" | "unk" | "retired"; rt?: "claude"; host?: boolean; cl?: boolean };
 // The README's id table. `cl`: it gets the icon cluster box (every agent; Bdon, an app and unknown ids are one icon).
-const POD = (name: string, i: string, rt: "claude" | "muse" | undefined, c: Agent["c"] = "personal"): Agent => ({ name, i, rt, c, cl: true });
-const HOSTED = (name: string, i: string, rt: "claude" | "muse", c: Agent["c"] = "personal"): Agent => ({ ...POD(name, i, rt, c), host: true });
+const POD = (name: string, i: string, rt: "claude" | undefined, c: Agent["c"] = "personal"): Agent => ({ name, i, rt, c, cl: true });
+const HOSTED = (name: string, i: string, rt: "claude", c: Agent["c"] = "personal"): Agent => ({ ...POD(name, i, rt, c), host: true });
 const AGENTS: Record<string, Agent> = {
   "bdon": { name: "Bdon", i: "person", c: "bdon" },
   "personal": HOSTED("Personal", "gem", "claude"),
   "vidyard": HOSTED("Vidyard", "video", "claude", "work"),
   "vidyard-clarity": POD("Vidyard Clarity", "video", "claude", "work"),
   "claire": POD("Claire", "ring", "claude"),
-  "musebouche": POD("MuseBouche", "lens", "muse"),
   // Legacy ids until host/rename-agents.sh has rewritten the data: aliases of personal and vidyard-clarity, and a retired
   // pod (old todos keep its id).
   "claude-personal-host": HOSTED("Personal", "gem", "claude"),

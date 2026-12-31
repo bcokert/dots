@@ -5,10 +5,10 @@ phone's "Recent" list); if bb's markup changes, rows just look normal. Unloading
 
 ## What the marks mean
 
-- **Agent icons:** a cluster per agent: a big agent icon, a small runtime icon at its top right (Claude's asterisk, Muse's
-  sparkle: every agent has one) and, for a Host agent only, a small terminal at its bottom right. No terminal means a pod.
+- **Agent icons:** a cluster per agent: a big agent icon, a small runtime icon at its top right (Claude's asterisk: every
+  agent has one) and, for a Host agent only, a small terminal at its bottom right. No terminal means a pod.
   Agent icons: HUD ring = Claire, video frame = Vidyard and Vidyard Clarity (only the terminal tells them apart), gem =
-  Personal (the Clarity host), magnifier = MuseBouche, house = the retired Claude Personal Pod (no badges). The list shows
+  Personal (the Clarity host), house = the retired Claude Personal Pod (no badges). The list shows
   icons only; the top-bar chip and its details card add the agent's name. The machine's name picks the agent
   ("Vidyard", "Vidyard Clarity", "Claire", ...); the `agentNames` setting adds more ("Machine name=agent id"). No crown or branch mark: a lead is
   the row with children under it, and a child is the one with the ↳.

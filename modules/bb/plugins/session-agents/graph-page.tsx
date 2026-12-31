@@ -682,7 +682,7 @@ function Detail(p: {
         {p.project ? (<><dt>Project</dt><dd>{p.project}</dd></>) : null}
         {p.group ? (<><dt>Group</dt><dd>{p.group}</dd></>) : null}
         {p.spawner ? (<><dt>Spawned by</dt><dd>{p.spawner}</dd></>) : null}
-        <dt>Kind</dt><dd>{agent.host ? "Host agent" : "pod"}{agent.rt ? `, ${agent.rt === "muse" ? "Muse" : "Claude"}` : ""}</dd>
+        <dt>Kind</dt><dd>{agent.host ? "Host agent" : "pod"}{agent.rt ? ", Claude" : ""}</dd>
         {graph ? (<><dt>Published</dt><dd>{when(graph.publishedAt)}</dd></>) : null}
       </dl>
       {!graph ? <p className="sg-hint">Hasn't published a status graph. bb's facts only.</p> : null}

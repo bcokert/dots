@@ -16,7 +16,7 @@ export const rpcContract = defineRpcContract({
 export default async function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
     label: { type: "string", label: "Domain name shown in a session's details card (tap the top-bar chip); not in the session list, there is one bb server (empty: none)", default: "" },
-    agentNames: { type: "string", label: "Extra machine names for the agent icons, \"Machine name=agent id\" separated by commas (ids: personal, vidyard, claire, vidyard-clarity, musebouche, retired). The new and old names are built in", default: "" },
+    agentNames: { type: "string", label: "Extra machine names for the agent icons, \"Machine name=agent id\" separated by commas (ids: personal, vidyard, claire, vidyard-clarity, retired). The new and old names are built in", default: "" },
     todoUrl: { type: "string", label: "Todo app URL (sessions holding todo claims show as parked)", default: "https://todo.bdon.ca" },
     accessClientId: { type: "string", label: "Cloudflare Access service token: client ID", default: "" },
     accessClientSecret: { type: "string", label: "Cloudflare Access service token: client secret", secret: true },

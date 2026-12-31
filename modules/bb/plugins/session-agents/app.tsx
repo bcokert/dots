@@ -1,7 +1,7 @@
 // session-agents: makes bb say which agent each session runs on, and labels the session list.
 //   - Each session's provider icon (e.g. the Claude mark) becomes its agent's: a big agent icon (Claire's HUD ring, a
-//     video frame for Vidyard and Vidyard Clarity, a gem for Personal, a magnifier for MuseBouche, a house for the
-//     retired pod), a small runtime icon at its top right (Claude's asterisk, Muse's sparkle: on every agent), and, for
+//     video frame for Vidyard and Vidyard Clarity, a gem for Personal, a house for the
+//     retired pod), a small runtime icon at its top right (Claude's asterisk: on every agent), and, for
 //     a Host agent only, a small terminal at its bottom right. An agent without that terminal is a pod. The machine's
 //     name picks the agent (ROSTER and NAMES below, extended by the agentNames setting); old and new names both match.
 //     The session list shows icons only; the top bar chip and its details card add the agent's name. It's looked up
@@ -910,7 +910,7 @@ function SessionHeader() {
                 <dt className="text-muted-foreground">Server</dt>
                 <dd>{server ? <>{server.name} <span className="text-muted-foreground">· {server.host}</span></> : location.host}</dd>
                 <dt className="text-muted-foreground">Agent</dt>
-                <dd className="flex items-center gap-1.5">{agent ? <span data-sa-header-agent={agent.icon} {...clusterAttrs(agent)} /> : null}<span>{host ?? "unknown"}</span>{agent ? <span className="text-muted-foreground"> · {agent.host ? "Host agent" : "pod"}{agent.rt ? `, ${agent.rt === "muse" ? "Muse" : "Claude"}` : ""}</span> : null}</dd>
+                <dd className="flex items-center gap-1.5">{agent ? <span data-sa-header-agent={agent.icon} {...clusterAttrs(agent)} /> : null}<span>{host ?? "unknown"}</span>{agent ? <span className="text-muted-foreground"> · {agent.host ? "Host agent" : "pod"}{agent.rt ? ", Claude" : ""}</span> : null}</dd>
                 <dt className="text-muted-foreground">Project</dt>
                 <dd>{project}</dd>
                 {thread.environment?.path ? (<><dt className="text-muted-foreground">Folder</dt><dd className="break-all font-mono">{thread.environment?.path}</dd></>) : null}

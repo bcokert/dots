@@ -708,11 +708,10 @@ const ICONS = {
 };
 const SMALL = {
   claude: "<path d='M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2' stroke-width='3.4'/>",
-  muse: "<path d='M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10 5.8-.7 9.3-4.2 10-10z' fill='black' stroke-width='1.2'/>",
   host: "<defs><mask id='h'><rect width='24' height='24' fill='white'/><path d='M7 9.5l3.5 2.5L7 14.5M13 15.5h4.5' stroke='black' stroke-width='3.2'/></mask></defs><rect x='1' y='3' width='22' height='18' rx='3.5' fill='black' stroke='none' mask='url(#h)'/>",
 };
 document.head.insertAdjacentHTML("beforeend", `<style>${Object.entries(ICONS).map(([k, b]) => `.wi[data-i="${k}"] { --wi-icon: ${SVG(b)}; }`).join("\n")}
-${["claude", "muse"].map((k) => `.wi[data-rt="${k}"] { --wi-rt: ${SVG(SMALL[k])}; }`).join("\n")}
+.wi[data-rt="claude"] { --wi-rt: ${SVG(SMALL.claude)}; }
 .wi[data-host] { --wi-host: ${SVG(SMALL.host)}; }</style>`);
 
 /* ---- colour ---- */
@@ -769,8 +768,8 @@ put("#rkbars", [[2, "Learning", "Fluent"], [5, "Novice", "Expert"], [8, "Rusty",
   `<div class="rk" style="--pct:${v * 10}%"><div class="tk"><span class="lo">${lo}</span><span class="hi">${hi}</span></div><span class="v">${v}</span></div>`).join(""));
 
 /* ---- who chips ---- */
-const AG = [["person","Bdon",""],["ring","Claire","claude"],["gem","Personal","claude host"],["video","Vidyard","claude host"],["video","Vidyard Clarity","claude"],["lens","MuseBouche","muse"],["house","Claude Personal Pod (retired)",""],["cog","An app",""],["subagent","Subagent",""]];
-put("#who", AG.map(([i, n, f]) => `<span class="chip" data-tip="${n}"><i class="wi" data-i="${i}"${["person", "cog", "subagent"].includes(i) ? "" : ` data-cl${f.includes("host") ? " data-host" : ""}${f.includes("claude") ? ' data-rt="claude"' : f.includes("muse") ? ' data-rt="muse"' : ""}`}></i>${n}</span>`).join(""));
+const AG = [["person","Bdon",""],["ring","Claire","claude"],["gem","Personal","claude host"],["video","Vidyard","claude host"],["video","Vidyard Clarity","claude"],["house","Claude Personal Pod (retired)",""],["cog","An app",""],["subagent","Subagent",""]];
+put("#who", AG.map(([i, n, f]) => `<span class="chip" data-tip="${n}"><i class="wi" data-i="${i}"${["person", "cog", "subagent"].includes(i) ? "" : ` data-cl${f.includes("host") ? " data-host" : ""}${f.includes("claude") ? ' data-rt="claude"' : ""}`}></i>${n}</span>`).join(""));
 
 /* ---- todo rows ---- */
 const rgHtml = (kind, s) => `<button class="rg" data-kind="${kind}" data-s="${s}" aria-label="Toggle"><i><svg class="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><svg class="no" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></i></button>`;

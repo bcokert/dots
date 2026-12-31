@@ -67,9 +67,8 @@ dashboard gets fixed.
   status.
 - **Agents are told apart by icon; in a chat, also by colour** (the `--cl-agent-*` row above, Bdon 2026-11-26: he mixed up sessions): an agent is an **icon cluster** of two or three icons in one colour (Bdon 2026-12-02).
   The **agent icon**, big (16px in a row): HUD ring (Claire, his chief of staff), a video frame (Vidyard and Vidyard
-  Clarity: one glyph, only the host badge tells them apart), a gem (Personal, the Clarity host), a magnifier (MuseBouche,
-  the researcher), a house (the retired Claude Personal Pod, no badges), a person (Bdon), a cog (an app). A **runtime
-  icon**, small at its top right, on every agent: an asterisk for Claude, a four-point sparkle for Muse (neither is the
+  Clarity: one glyph, only the host badge tells them apart), a gem (Personal, the Clarity host), a house (the retired Claude Personal Pod, no badges), a person (Bdon), a cog (an app). A **runtime
+  icon**, small at its top right, on every agent: an asterisk for Claude (not the
   vendor's mark). A **host icon**, small at its bottom right, on a Host agent only (Personal, Vidyard): a solid terminal.
   An agent without it is a pod. The cluster's box is the same width for every agent so titles line up. **The session
   list shows icons only; every other place (the top-bar chip, its details card, the todo app) shows the icons and the

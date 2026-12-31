@@ -68,9 +68,9 @@ When talking to me (not when writing as me):
 
 ## Agents and sessions
 
-- **Names.** Every agent has a name of its own: Claire, Vidyard Clarity, MuseBouche (pods), Personal and Vidyard
+- **Names.** Every agent has a name of its own: Claire, Vidyard Clarity (pods), Personal and Vidyard
   (the Host agents of the Clarity host and the work laptop). No default names. An agent's kind is in its icons, never
-  its name: its own icon, a small runtime icon (Claude, Muse) on every agent, and a small host icon on Host agents
+  its name: its own icon, a small runtime icon (Claude) on every agent, and a small host icon on Host agents
   only, one per machine. Everything without the host icon is a pod.
 - **Every session has a group.** On start, check your tags (`bb session-agents show`); with no group, tag yourself
   with the one the prompt points to (the todo project it works in, as narrow as the work), reusing an existing

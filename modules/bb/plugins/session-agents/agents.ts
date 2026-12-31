@@ -11,14 +11,11 @@ export const SHAPES: Record<string, readonly Shape[]> = {
   vidyard: [["rect", { x: 2.5, y: 5, width: 19, height: 14, rx: 3 }], ["path", { d: "M10 9v6l5-3z", fill: "ink" }]],
   // Personal (the Clarity host): a gem, for clarity.
   clarity: [["path", { d: "M6.5 4h11l4 5.5L12 21 2.5 9.5z" }], ["path", { d: "M2.5 9.5h19" }]],
-  // MuseBouche, the researcher: a magnifying glass.
-  researcher: [["circle", { cx: 10.5, cy: 10.5, r: 6.5 }], ["path", { d: "M15.5 15.5 21 21" }]],
   house: [["path", { d: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" }]],
 };
-// Small icons, drawn bolder so they read at 8px. Claude: a six-ray asterisk (not Anthropic's mark). Muse: a four-point sparkle.
+// Small icons, drawn bolder so they read at 8px. Claude: a six-ray asterisk (not Anthropic's mark).
 export const RT_SHAPES: Record<string, readonly Shape[]> = {
   claude: [["path", { d: "M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8 20.2 7.2", "stroke-width": 3.4 }]],
-  muse: [["path", { d: "M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10 5.8-.7 9.3-4.2 10-10z", fill: "ink", "stroke-width": 1.2 }]],
 };
 /** Shapes as SVG markup (single-quoted attributes), `ink` standing in for "ink". For CSS masks; constants only. */
 export const shapesSvg = (shapes: readonly Shape[], ink = "black"): string =>
@@ -26,11 +23,10 @@ export const shapesSvg = (shapes: readonly Shape[], ink = "black"): string =>
 
 /** What an agent looks like: its icon, runtime and whether it's a Host agent (else a pod). `from` is the slug the
  * Clarity theme colours chat turns by (data-sa-from); it keeps the older names until the theme learns the new ids. */
-export type Look = { icon: string; rt: "claude" | "muse" | ""; host: boolean; from: string };
+export type Look = { icon: string; rt: "claude" | ""; host: boolean; from: string };
 export const ROSTER: Record<string, Look> = {
   claire: { icon: "claire", rt: "claude", host: false, from: "claire" },
   "vidyard-clarity": { icon: "vidyard", rt: "claude", host: false, from: "work" },
-  musebouche: { icon: "researcher", rt: "muse", host: false, from: "musebouche" },
   personal: { icon: "clarity", rt: "claude", host: true, from: "personal-host" },
   vidyard: { icon: "vidyard", rt: "claude", host: true, from: "work-host" },
   retired: { icon: "house", rt: "", host: false, from: "personal" }, // the removed Claude Personal Pod
@@ -39,7 +35,6 @@ export const ROSTER: Record<string, Look> = {
  * badges. The agentNames setting adds to it ("Some Machine=vidyard, Other=personal"). */
 export const NAMES: Record<string, string> = {
   personal: "personal", vidyard: "vidyard", claire: "claire", "vidyard clarity": "vidyard-clarity",
-  musebouche: "musebouche", "muse meta pod": "musebouche",
   "claude personal pod": "retired",
 };
 export const UNKNOWN: Look = { icon: "house", rt: "", host: false, from: "personal" };
